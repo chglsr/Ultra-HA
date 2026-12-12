@@ -1,0 +1,288 @@
+type: custom:universal-remote-card
+remote_id: remote.freebox_player_delta_remote
+media_player_id: media_player.freebox_player_delta
+title: Freebox Player Delta
+# Rend le touchpad plus haut et confortable au glissement.
+styles: |
+  remote-touchpad::part(toucharea) {
+    height: 260px;
+  }
+
+rows:
+  - - power
+    - home
+    - back
+  - - netflix
+    - youtube
+    - primevideo
+  - - disney
+    - canal
+    - molotov
+  - - touchpad                 # <-- pavé GLISSABLE (swipe) + tap centre = OK
+  - - volume_down
+    - mute
+    - volume_up
+  - - channel_down
+    - guide
+    - channel_up
+  - - prev
+    - play
+    - next
+  - - n1
+    - n2
+    - n3
+  - - n4
+    - n5
+    - n6
+  - - n7
+    - n8
+    - n9
+  - - rec
+    - n0
+    - info
+  - - red
+    - green
+    - yellow
+    - blue
+
+custom_actions:
+  # ---- Alimentation / navigation de base --------------------------------
+  - type: button
+    name: power
+    icon: mdi:power
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: power }
+
+  - type: button
+    name: home
+    icon: mdi:home
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: home }
+
+  - type: button
+    name: back
+    icon: mdi:keyboard-backspace
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: back }
+
+  # ---- Pavé directionnel GLISSABLE --------------------------------------
+  - type: touchpad
+    name: touchpad
+    # Tap au centre = OK
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: ok }
+    # Glisser vers le haut
+    up:
+      tap_action:
+        action: perform-action
+        perform_action: remote.send_command
+        target: { entity_id: remote.freebox_player_delta_remote }
+        data: { command: up }
+      hold_action: { action: repeat }
+    down:
+      tap_action:
+        action: perform-action
+        perform_action: remote.send_command
+        target: { entity_id: remote.freebox_player_delta_remote }
+        data: { command: down }
+      hold_action: { action: repeat }
+    left:
+      tap_action:
+        action: perform-action
+        perform_action: remote.send_command
+        target: { entity_id: remote.freebox_player_delta_remote }
+        data: { command: left }
+      hold_action: { action: repeat }
+    right:
+      tap_action:
+        action: perform-action
+        perform_action: remote.send_command
+        target: { entity_id: remote.freebox_player_delta_remote }
+        data: { command: right }
+      hold_action: { action: repeat }
+
+  # ---- Volume & sourdine -------------------------------------------------
+  - type: button
+    name: volume_up
+    icon: mdi:volume-plus
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: vol_inc }
+    hold_action: { action: repeat }
+  - type: button
+    name: volume_down
+    icon: mdi:volume-minus
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: vol_dec }
+    hold_action: { action: repeat }
+  - type: button
+    name: mute
+    icon: mdi:volume-mute
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: mute }
+
+  # ---- Chaîne +/- --------------------------------------------------------
+  - type: button
+    name: channel_up
+    icon: mdi:chevron-up-box
+    label: CH+
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: prog_inc }
+  - type: button
+    name: channel_down
+    icon: mdi:chevron-down-box
+    label: CH-
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: prog_dec }
+  - type: button
+    name: guide
+    icon: mdi:television-guide
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: epg }
+
+  # ---- Lecture -----------------------------------------------------------
+  - type: button
+    name: play
+    icon: mdi:play-pause
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: play }
+  - type: button
+    name: prev
+    icon: mdi:skip-previous
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: prev }
+  - type: button
+    name: next
+    icon: mdi:skip-next
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: next }
+  - type: button
+    name: rec
+    icon: mdi:record-rec
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: rec }
+  - type: button
+    name: info
+    icon: mdi:information-outline
+    tap_action:
+      action: perform-action
+      perform_action: remote.send_command
+      target: { entity_id: remote.freebox_player_delta_remote }
+      data: { command: info }
+
+  # ---- Pavé numérique ----------------------------------------------------
+  - { type: button, name: n0, label: "0", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "0" } } }
+  - { type: button, name: n1, label: "1", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "1" } } }
+  - { type: button, name: n2, label: "2", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "2" } } }
+  - { type: button, name: n3, label: "3", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "3" } } }
+  - { type: button, name: n4, label: "4", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "4" } } }
+  - { type: button, name: n5, label: "5", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "5" } } }
+  - { type: button, name: n6, label: "6", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "6" } } }
+  - { type: button, name: n7, label: "7", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "7" } } }
+  - { type: button, name: n8, label: "8", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "8" } } }
+  - { type: button, name: n9, label: "9", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: "9" } } }
+
+  # ---- Boutons couleur ---------------------------------------------------
+  - { type: button, name: red,    icon: mdi:circle, styles: "button { color: #e23b3b; }", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: red } } }
+  - { type: button, name: green,  icon: mdi:circle, styles: "button { color: #36b55c; }", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: green } } }
+  - { type: button, name: yellow, icon: mdi:circle, styles: "button { color: #e8c53a; }", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: yellow } } }
+  - { type: button, name: blue,   icon: mdi:circle, styles: "button { color: #3a74e8; }", tap_action: { action: perform-action, perform_action: remote.send_command, target: { entity_id: remote.freebox_player_delta_remote }, data: { command: blue } } }
+
+  # ---- Raccourcis d'applications (via le media_player) --------------------
+  # Lancent l'app sur le Player. Les logos mdi de marque ayant été retirés,
+  # on utilise un libellé ; voir la note en bas pour mettre de vrais logos.
+  - type: button
+    name: netflix
+    label: Netflix
+    icon: mdi:movie-open
+    tap_action:
+      action: perform-action
+      perform_action: media_player.select_source
+      target: { entity_id: media_player.freebox_player_delta }
+      data: { source: Netflix }
+  - type: button
+    name: youtube
+    label: YouTube
+    icon: mdi:youtube
+    tap_action:
+      action: perform-action
+      perform_action: media_player.select_source
+      target: { entity_id: media_player.freebox_player_delta }
+      data: { source: YouTube }
+  - type: button
+    name: primevideo
+    label: Prime
+    icon: mdi:movie-open-play
+    tap_action:
+      action: perform-action
+      perform_action: media_player.select_source
+      target: { entity_id: media_player.freebox_player_delta }
+      data: { source: Prime Video }
+  - type: button
+    name: disney
+    label: Disney+
+    icon: mdi:star-circle
+    tap_action:
+      action: perform-action
+      perform_action: media_player.select_source
+      target: { entity_id: media_player.freebox_player_delta }
+      data: { source: Disney+ }
+  - type: button
+    name: canal
+    label: Canal+
+    icon: mdi:plus-box
+    tap_action:
+      action: perform-action
+      perform_action: media_player.select_source
+      target: { entity_id: media_player.freebox_player_delta }
+      data: { source: Canal+ }
+  - type: button
+    name: molotov
+    label: Molotov
+    icon: mdi:bottle-tonic
+    tap_action:
+      action: perform-action
+      perform_action: media_player.select_source
+      target: { entity_id: media_player.freebox_player_delta }
+      data: { source: Molotov }

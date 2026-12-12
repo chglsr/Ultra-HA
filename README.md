@@ -90,6 +90,32 @@ data:
   source: Netflix
 ```
 
+## Remote card (Lovelace) — swipeable touchpad
+
+A ready-to-use dashboard card is provided in
+[`docs/lovelace-remote-card.yaml`](docs/lovelace-remote-card.yaml). It renders a
+full visual remote with a **swipeable directional touchpad** (swipe up / down /
+left / right, tap the centre for OK, hold to repeat), power / home / back,
+volume + mute, channel ±, a number pad, colour keys, playback controls and
+app shortcuts.
+
+It uses the **Universal Remote Card** front-end card (by *Nerwyn*, formerly
+*Android TV Card*):
+
+1. In **HACS**, search for **“Universal Remote Card”** → *Download*, then do a
+   hard refresh of the browser. (In YAML-mode Lovelace, add the resource
+   `/hacsfiles/universal-remote-card/universal-remote-card.js` as a `module`.)
+2. Dashboard → *Edit* → *Add card* → **Manual** → paste the contents of
+   `docs/lovelace-remote-card.yaml` → *Save*.
+
+The card drives the same entities as everything else
+(`remote.<name>_remote` via `remote.send_command`, and `media_player.<name>`
+for the app shortcuts), so you can restyle or extend it freely. Adjust the
+entity IDs at the top of the file if yours differ, and the touchpad height via
+the `styles:` block. MDI dropped most brand logos, so app buttons use labels by
+default — point their `icon:` at an image in `config/www/` (e.g.
+`/local/netflix.png`) for real logos.
+
 ## HomeKit (bonus) — apps as favourite inputs
 
 Add the `media_player` entity to Home Assistant’s **HomeKit Bridge**
