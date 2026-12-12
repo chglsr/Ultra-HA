@@ -165,10 +165,10 @@ class FreeboxRemoteCard extends HTMLElement {
         .free{display:block;width:62%;margin:0 auto 18px;height:60px;border-radius:30px;
           font-style:italic;font-weight:800;font-size:26px;color:#c0392b;letter-spacing:-1px}
 
-        .ctrls{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:16px}
-        .cap{border-radius:38px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:10px}
-        .cap .rb{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-          font-size:23px;font-weight:600;color:var(--tx);
+        .ctrls{display:flex;justify-content:center;align-items:center;gap:30px;margin-bottom:16px}
+        .cap{width:66px;border-radius:33px;padding:9px 0;display:flex;flex-direction:column;align-items:center;gap:9px}
+        .cap .rb{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+          font-size:22px;font-weight:600;color:var(--tx);
           box-shadow:inset 3px 3px 6px var(--sd),inset -3px -3px 6px var(--sl)}
         .cap .lbl{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:1px}
         .mid{display:flex;flex-direction:column;gap:12px;align-items:center}
