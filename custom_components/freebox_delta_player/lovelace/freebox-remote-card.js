@@ -148,7 +148,7 @@ class FreeboxRemoteCard extends HTMLElement {
       <div class="phone" id="card">
         <div class="head">
           <div class="pill soft" id="now"><span class="dot"></span><b>franceinfo</b></div>
-          <button class="pwr soft btn" data-key="power"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.6 6.6a9 9 0 1 0 10.8 0"/></svg></button>
+          <button class="pwr soft btn" id="power" data-key="power"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.6 6.6a9 9 0 1 0 10.8 0"/></svg></button>
         </div>
 
         <button class="apps soft btn" id="appsbtn"><span class="ic"><i></i><i></i><i></i><i></i></span><span>Applications</span></button>
@@ -171,7 +171,7 @@ class FreeboxRemoteCard extends HTMLElement {
           <div class="hint">tap &middot; ou glisser</div>
         </div>
 
-        <button class="free soft btn" data-key="tv"><svg viewBox="0 0 96 44" fill="none" stroke="#E11B22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11C20 6 15 5 12 8 10 10 10 13 10 16L10 36"/><path d="M5 19H19"/><path d="M30 17V36"/><path d="M30 21C32 17 37 16 40 17"/><path d="M47 27H62C62 19 55 15 50 18 45 21 45 31 50 34 54 36 59 34 62 31"/><path d="M70 27H85C85 19 78 15 73 18 68 21 68 31 73 34 77 36 82 34 85 31"/></svg></button>
+        <button class="free soft btn" data-key="tv"><svg viewBox="-8 0 132 48" fill="none" stroke="#E11B22" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><g transform="skewX(-6)"><path d="M26 13C26 7 20 5 16 9 13 12 13 16 13 20L13 40"/><path d="M6 23H24"/><path d="M36 22L36 40"/><path d="M36 26C39 21 45 20 49 22"/><path d="M56 32H74C75 23 67 18 60 21 53 24 53 35 60 38 65 40 71 38 74 34"/><path d="M82 32H100C101 23 93 18 86 21 79 24 79 35 86 38 91 40 97 38 100 34"/></g></svg></button>
 
         <div class="ctrls">
           <div class="vcap soft">
@@ -276,6 +276,10 @@ class FreeboxRemoteCard extends HTMLElement {
       body = "<b>Allume</b>";
     }
     now.innerHTML = dot + body;
+
+    const pwr = this._root.getElementById("power");
+    const psvg = pwr && pwr.querySelector("svg");
+    if (psvg) psvg.style.stroke = on ? "#27C97D" : "#E11B22";
   }
 }
 
