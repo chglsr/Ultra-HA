@@ -1,32 +1,24 @@
 /*
  * Freebox Player Delta - remote card
- * Bundled with the freebox_delta_player integration and auto-registered,
- * so no HACS front-end card is required.
+ * Bundled with the freebox_delta_player integration and auto-registered.
  *
- * The markup/CSS below is a faithful copy of the approved mock-up, so the
- * card looks pixel-for-pixel like the design. It only adds the wiring:
- * every control sends a remote key or launches an app, the pad is tap AND
- * swipe, and the "Applications" button opens an in-card gallery.
+ * Built strictly from the provided UI spec (day / night neumorphic tokens,
+ * exact geometry). Accents use ASCII HTML entities so the card renders
+ * correctly even if served without an explicit UTF-8 charset.
  *
- * Accents use HTML entities (plain ASCII in the source), so the card renders
- * correctly even if the script is served without an explicit UTF-8 charset.
- *
- * Minimal config:
  *   type: custom:freebox-remote-card
  *   remote: remote.freebox_player_delta_remote
  *   media_player: media_player.freebox_player_delta
- *   name: Salon            # optional header title
  *   theme: auto            # optional: auto (default) | light | dark
  */
 
-// Apps shown in the gallery. "source" must match a media_player source option.
 const APPS = [
-  { source: "Free TV", cls: "", html: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1a7fe0" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 20h8"/></svg><span class="lb" style="color:#1a7fe0">&nbsp;Free&nbsp;TV</span>' },
-  { source: "Netflix", cls: "", html: '<span class="lb" style="color:#e50914">NETFLIX</span>' },
-  { source: "YouTube", cls: "", html: '<span style="display:inline-flex;align-items:center;gap:6px"><span style="background:#ff0000;border-radius:6px;padding:3px 6px;display:inline-flex"><svg width="18" height="12" viewBox="0 0 24 17"><path fill="#fff" d="M9.5 12.2V4.8L16 8.5z"/></svg></span><span class="lb">YouTube</span></span>' },
-  { source: "Prime Video", cls: "", html: '<span class="lb" style="display:flex;flex-direction:column;line-height:1;align-items:center"><span style="font-size:15px">prime</span><span style="font-size:17px">video</span></span>' },
-  { source: "Disney+", cls: "", html: '<span class="lb" style="font-style:italic">Disney+</span>' },
-  { source: "Canal+", cls: "canal", html: '<div class="canalbox">CANAL+</div>' },
+  { source: "Free TV", cls: "", html: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A73E8" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 20h8"/></svg><span class="lb" style="color:#1A73E8">Free&nbsp;TV</span>' },
+  { source: "Netflix", cls: "", html: '<span style="color:#e50914;font-weight:800;font-size:14px;letter-spacing:.3px">NETFLIX</span>' },
+  { source: "YouTube", cls: "", html: '<span style="background:#ff0000;border-radius:5px;padding:3px 5px;display:inline-flex"><svg width="16" height="11" viewBox="0 0 24 17"><path fill="#fff" d="M9.5 12.2V4.8L16 8.5z"/></svg></span><span class="lb">YouTube</span>' },
+  { source: "Prime Video", cls: "", html: '<span style="display:flex;flex-direction:column;align-items:center;line-height:1.02;color:var(--prime);font-size:12px;font-weight:800">prime<span>video</span><svg width="30" height="6" viewBox="0 0 30 6" style="margin-top:1px"><path d="M1 1 Q15 7 29 1" fill="none" stroke="#00A8E1" stroke-width="1.6" stroke-linecap="round"/></svg></span>' },
+  { source: "Disney+", cls: "", html: '<span style="color:var(--disney);font-weight:800;font-size:14px;font-style:italic">Disney+</span>' },
+  { source: "Canal+", cls: "canal", html: '<span class="lb">CANAL+</span>' },
 ];
 
 function esc(s) {
@@ -45,7 +37,7 @@ class FreeboxRemoteCard extends HTMLElement {
     this._applyTheme();
     this._update();
   }
-  getCardSize() { return 18; }
+  getCardSize() { return 17; }
 
   _press(key) {
     if (!this._hass) return;
@@ -55,7 +47,6 @@ class FreeboxRemoteCard extends HTMLElement {
     if (!this._hass || !this._config.media_player) return;
     this._hass.callService("media_player", "select_source", { entity_id: this._config.media_player, source });
   }
-
   _applyTheme() {
     if (!this._card) return;
     let dark;
@@ -74,90 +65,101 @@ class FreeboxRemoteCard extends HTMLElement {
       <style>
         :host{display:block}
         .phone{
-          --bg:#e8ebf1; --sh1:#c5c9d2; --sh2:#ffffff; --tx:#5b6472; --mut:#9aa1ad; --accent:#f0a41e;
-          width:100%;max-width:420px;margin:0 auto;background:var(--bg);border-radius:30px;padding:22px;
-          display:flex;flex-direction:column;gap:18px;position:relative;overflow:hidden;
-          font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box}
-        .phone.dark{--bg:#1b1d23; --sh1:#0c0d11; --sh2:#26282f; --tx:#c6cbd4; --mut:#7b818d}
+          --surface:#E9ECF0; --btn:#EEF0F4; --tx:#2C3038; --mut:#8E95A2;
+          --prime:#232F3E; --disney:#113CCF; --bd:transparent;
+          --raise:-4px -4px 10px rgba(255,255,255,.90),4px 4px 10px rgba(174,180,192,.55);
+          --inset:inset 2px 2px 5px rgba(174,180,192,.35),inset -2px -2px 5px rgba(255,255,255,.8);
+          width:310px;max-width:100%;margin:0 auto;box-sizing:border-box;
+          background:var(--surface);border-radius:38px;padding:20px 18px 24px;position:relative;overflow:hidden;
+          font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:var(--tx)}
+        .phone.dark{
+          --surface:#1E2128; --btn:#252932; --tx:#E6E8EC; --mut:#6E7582;
+          --prime:#E6E8EC; --disney:#ffffff; --bd:rgba(255,255,255,.03);
+          --raise:-3px -3px 8px rgba(255,255,255,.04),5px 5px 12px rgba(0,0,0,.65);
+          --inset:inset 2px 2px 6px rgba(0,0,0,.60),inset -2px -2px 5px rgba(255,255,255,.03)}
         .phone *{box-sizing:border-box}
-        .soft{background:var(--bg);box-shadow:6px 6px 12px var(--sh1),-6px -6px 12px var(--sh2)}
-        .inset{box-shadow:inset 4px 4px 8px var(--sh1),inset -4px -4px 8px var(--sh2)}
-        button{border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .soft{background:var(--btn);box-shadow:var(--raise);border:1px solid var(--bd)}
+        .ins{background:var(--surface);box-shadow:var(--inset)}
+        button{border:0;background:transparent;font:inherit;color:inherit;padding:0;-webkit-tap-highlight-color:transparent}
         .btn{cursor:pointer}
-        .btn:active{box-shadow:inset 4px 4px 8px var(--sh1),inset -4px -4px 8px var(--sh2)}
+        .btn:active{box-shadow:var(--inset)}
 
-        .head{display:flex;align-items:center;gap:12px}
-        .pill{flex:1;border-radius:24px;padding:13px 18px;display:flex;align-items:center;gap:8px;color:var(--tx);font-size:14px;min-height:22px}
-        .pill .dot{width:9px;height:9px;border-radius:50%;background:#2ec27e;box-shadow:0 0 6px #2ec27e;flex:none}
-        .pill b{color:var(--tx)}.pill .m{color:var(--mut)}
-        .pwr{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
-        .pwr svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round}
+        .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+        .pill{height:36px;flex:1;margin-right:12px;border-radius:999px;padding:0 14px;display:flex;align-items:center;gap:7px;
+          font-size:11px;color:var(--mut);overflow:hidden;white-space:nowrap}
+        .pill .dot{width:6px;height:6px;border-radius:50%;background:#27C97D;flex:none}
+        .pill b{color:var(--tx);font-weight:700;font-size:11px}
+        .pill svg{width:8px;height:8px;fill:var(--mut)}
+        .pwr{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+        .pwr svg{width:15px;height:15px;stroke:#E5A93B;fill:none;stroke-width:2;stroke-linecap:round}
 
-        .appsbtn{width:100%;height:62px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--tx);font-size:18px;font-weight:700}
-        .appsbtn .ic{width:28px;height:28px;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
-        .appsbtn .ic i{background:var(--mut);border-radius:3px}
+        .apps{width:100%;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:10px;
+          margin-bottom:20px;font-size:13px;font-weight:600;color:var(--tx)}
+        .apps .ic{display:grid;grid-template-columns:repeat(2,1fr);gap:2px}
+        .apps .ic i{width:5px;height:5px;border-radius:1.5px;background:#7C8492}
 
-        .num{display:flex;flex-direction:column;gap:14px;padding:0 14px}
-        .num .r{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-        .k{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--tx);font-weight:500}
-        .k svg{width:24px;height:24px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-        .num .last .k{transform:translateY(14px)}
-        .num .last .zero{transform:none}
+        .num{display:grid;grid-template-columns:repeat(3,1fr);column-gap:14px;row-gap:12px}
+        .k{height:62px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:var(--tx)}
+        .k svg{width:16px;height:16px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+        .k.low{transform:translateY(10px)}
 
-        .pad{width:230px;max-width:72%;aspect-ratio:1;margin:6px auto;border-radius:50%;position:relative;
-          display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
-        .pad .ok{width:40%;height:40%;border-radius:50%;display:flex;align-items:center;justify-content:center;
-          color:var(--tx);font-weight:700;font-size:17px;letter-spacing:.5px;pointer-events:none}
-        .pad .ar{position:absolute;display:flex;pointer-events:none}
-        .pad .ar svg{width:24px;height:24px;stroke:var(--mut);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-        .pad .up{top:16px;left:50%;transform:translateX(-50%)}.pad .dn{bottom:16px;left:50%;transform:translateX(-50%)}
-        .pad .lf{left:18px;top:50%;transform:translateY(-50%)}.pad .rt{right:18px;top:50%;transform:translateY(-50%)}
-        .pad .hint{position:absolute;bottom:50%;left:50%;transform:translate(-50%,46px);font-size:10px;color:var(--mut);letter-spacing:.3px;pointer-events:none;white-space:nowrap}
+        .pad{width:184px;height:184px;border-radius:50%;margin:22px auto 18px;position:relative;display:flex;
+          align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}
+        .pad .ar{position:absolute;pointer-events:none}
+        .pad .ar svg{width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+        .pad .up{top:14px;left:50%;transform:translateX(-50%)}
+        .pad .dn{bottom:14px;left:50%;transform:translateX(-50%)}
+        .pad .lf{left:14px;top:50%;transform:translateY(-50%)}
+        .pad .rt{right:14px;top:50%;transform:translateY(-50%)}
+        .pad .ok{width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+          font-size:13px;font-weight:700;color:var(--tx);pointer-events:none}
+        .pad .hint{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);font-size:8.5px;color:#9BA2AE;
+          pointer-events:none;white-space:nowrap}
 
-        .free{display:block;width:44%;margin:0 auto;height:62px;border-radius:31px;
-          font-style:italic;font-weight:800;font-size:26px;color:#c0392b;letter-spacing:-1px}
+        .free{width:132px;height:46px;border-radius:999px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;
+          font-style:italic;font-weight:800;font-size:24px;color:#E11B22}
 
-        .ctrls{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
-        .cap2{border-radius:40px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
-        .cap2 .rb{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--tx);font-weight:600}
-        .cap2 .lbl{font-size:13px;color:var(--mut);font-weight:700;letter-spacing:1px}
-        .mid{display:flex;flex-direction:column;gap:14px;align-items:center}
-        .circ{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tx)}
-        .circ svg{width:24px;height:24px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round}
-        .rec .d{width:16px;height:16px;border-radius:50%;background:var(--mut)}
+        .ctrls{display:flex;justify-content:space-between;align-items:center;padding:0 6px;margin-bottom:18px}
+        .vcap{width:54px;height:134px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0}
+        .vcap .s{font-size:14px;font-weight:700;color:var(--tx)}
+        .vcap .lbl{font-size:10px;letter-spacing:.5px;color:var(--mut);font-weight:700}
+        .vcap .well{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--tx)}
+        .midc{display:flex;flex-direction:column;gap:16px;align-items:center}
+        .midc .cb{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tx)}
+        .midc .cb svg{width:15px;height:15px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+        .midc .rd{width:9px;height:9px;border-radius:50%;background:var(--tx)}
 
-        .trans{display:flex;justify-content:center;gap:20px}
-        .tbtn{width:72px;height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center}
-        .tbtn svg{width:24px;height:24px;fill:var(--tx)}
+        .trans{display:flex;justify-content:space-between;gap:12px}
+        .tbtn{flex:1;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:var(--tx)}
+        .tbtn svg{width:12px;height:12px;fill:var(--tx)}
 
-        .overlay{position:absolute;inset:0;background:rgba(0,0,0,.28);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+        .overlay{position:absolute;inset:0;background:rgba(0,0,0,.30);display:none;align-items:center;justify-content:center;padding:14px;z-index:5}
         .overlay.open{display:flex}
-        .gal{width:100%;background:var(--bg);border-radius:30px;padding:22px;display:flex;flex-direction:column;gap:16px}
-        .galh{display:flex;align-items:center;justify-content:space-between;color:var(--tx);font-size:20px;font-weight:800}
-        .galh .x{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:20px}
-        .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-        .tile{height:84px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;color:var(--tx)}
+        .gal{width:100%;background:var(--surface);border-radius:28px;padding:20px}
+        .galh{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+        .galh .t{font-size:16px;font-weight:700;color:var(--tx)}
+        .galh .x{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}
+        .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+        .tile{height:62px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;font-size:13px;color:var(--tx)}
         .tile .lb{color:var(--tx)}
-        .tile.canal{box-shadow:none;background:transparent;padding:0}
-        .canalbox{background:#000;color:#fff;width:100%;height:100%;border-radius:22px;display:flex;align-items:center;justify-content:center;letter-spacing:1px;box-shadow:6px 6px 12px var(--sh1),-6px -6px 12px var(--sh2)}
+        .tile.canal{background:#0A0A0C;box-shadow:none;border:0}
+        .tile.canal .lb{color:#fff;letter-spacing:1.5px}
       </style>
       <div class="phone" id="card">
         <div class="head">
-          <div class="pill soft" id="now"><span class="dot"></span><b>&middot;</b></div>
+          <div class="pill soft" id="now"><span class="dot"></span><b>franceinfo</b></div>
           <button class="pwr soft btn" data-key="power"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.6 6.6a9 9 0 1 0 10.8 0"/></svg></button>
         </div>
 
-        <button class="appsbtn soft btn" id="appsbtn"><span class="ic"><i></i><i></i><i></i><i></i></span>Applications</button>
+        <button class="apps soft btn" id="appsbtn"><span class="ic"><i></i><i></i><i></i><i></i></span><span>Applications</span></button>
 
         <div class="num">
-          <div class="r"><button class="k soft btn" data-key="1">1</button><button class="k soft btn" data-key="2">2</button><button class="k soft btn" data-key="3">3</button></div>
-          <div class="r"><button class="k soft btn" data-key="4">4</button><button class="k soft btn" data-key="5">5</button><button class="k soft btn" data-key="6">6</button></div>
-          <div class="r"><button class="k soft btn" data-key="7">7</button><button class="k soft btn" data-key="8">8</button><button class="k soft btn" data-key="9">9</button></div>
-          <div class="r last">
-            <button class="k soft btn" data-key="back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
-            <button class="k soft btn zero" data-key="0">0</button>
-            <button class="k soft btn" data-key="epg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h4M7 13h10"/></svg></button>
-          </div>
+          <button class="k soft btn" data-key="1">1</button><button class="k soft btn" data-key="2">2</button><button class="k soft btn" data-key="3">3</button>
+          <button class="k soft btn" data-key="4">4</button><button class="k soft btn" data-key="5">5</button><button class="k soft btn" data-key="6">6</button>
+          <button class="k soft btn" data-key="7">7</button><button class="k soft btn" data-key="8">8</button><button class="k soft btn" data-key="9">9</button>
+          <button class="k soft btn low" data-key="back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+          <button class="k soft btn" data-key="0">0</button>
+          <button class="k soft btn low" data-key="epg"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="13" width="6" height="5" rx="1"/></svg></button>
         </div>
 
         <div class="pad soft" id="pad">
@@ -165,30 +167,38 @@ class FreeboxRemoteCard extends HTMLElement {
           <div class="ar dn"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
           <div class="ar lf"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></div>
           <div class="ar rt"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
-          <div class="ok inset">OK</div>
+          <div class="ok ins">OK</div>
           <div class="hint">tap &middot; ou glisser</div>
         </div>
 
         <button class="free soft btn" data-key="tv">free</button>
 
         <div class="ctrls">
-          <div class="cap2 soft"><button class="rb btn" data-key="vol_inc">+</button><span class="lbl">VOL</span><button class="rb btn" data-key="vol_dec">&minus;</button></div>
-          <div class="mid">
-            <button class="circ soft btn" data-key="mute"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
-            <button class="circ rec soft btn" data-key="rec"><span class="d"></span></button>
+          <div class="vcap soft">
+            <button class="s btn" data-key="vol_inc">+</button>
+            <span class="lbl">VOL</span>
+            <button class="well ins btn" data-key="vol_dec">&minus;</button>
           </div>
-          <div class="cap2 soft"><button class="rb btn" data-key="prog_inc">+</button><span class="lbl">CH</span><button class="rb btn" data-key="prog_dec">&minus;</button></div>
+          <div class="midc">
+            <button class="cb soft btn" data-key="mute"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
+            <button class="cb soft btn" data-key="rec"><span class="rd"></span></button>
+          </div>
+          <div class="vcap soft">
+            <button class="s btn" data-key="prog_inc">+</button>
+            <span class="lbl">CH</span>
+            <button class="s btn" data-key="prog_dec">&minus;</button>
+          </div>
         </div>
 
         <div class="trans">
           <button class="tbtn soft btn" data-key="prev"><svg viewBox="0 0 24 24"><path d="M11 6 5 12l6 6zM18 6l-6 6 6 6z"/></svg></button>
-          <button class="tbtn soft btn" data-key="play"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM12 5l9 7-9 7z"/></svg></button>
+          <button class="tbtn soft btn" data-key="play"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM17 5h3v14h-3z"/></svg></button>
           <button class="tbtn soft btn" data-key="next"><svg viewBox="0 0 24 24"><path d="M13 6l6 6-6 6zM6 6l6 6-6 6z"/></svg></button>
         </div>
 
         <div class="overlay" id="overlay">
-          <div class="gal soft">
-            <div class="galh"><span>Applications</span><button class="x soft btn" id="galx">&times;</button></div>
+          <div class="gal">
+            <div class="galh"><span class="t">Applications</span><button class="x soft btn" id="galx">&times;</button></div>
             <div class="grid" id="grid"></div>
           </div>
         </div>
@@ -197,16 +207,14 @@ class FreeboxRemoteCard extends HTMLElement {
     this._root = root;
     this._card = root.getElementById("card");
 
-    // wire every control that only sends a remote key
     root.querySelectorAll("[data-key]").forEach((el) =>
       el.addEventListener("click", () => this._press(el.getAttribute("data-key"))));
 
-    // gallery tiles
     const overlay = root.getElementById("overlay");
     const grid = root.getElementById("grid");
     APPS.forEach((a) => {
       const t = document.createElement("button");
-      t.className = "tile soft btn" + (a.cls ? " " + a.cls : "");
+      t.className = "tile btn" + (a.cls ? " " + a.cls : " soft");
       t.innerHTML = a.html;
       t.addEventListener("click", () => { this._app(a.source); overlay.classList.remove("open"); });
       grid.appendChild(t);
@@ -220,7 +228,7 @@ class FreeboxRemoteCard extends HTMLElement {
 
   _setupPad(pad) {
     let sx = 0, sy = 0, active = false;
-    const TAP = 18;
+    const TAP = 16;
     pad.addEventListener("pointerdown", (e) => {
       active = true; sx = e.clientX; sy = e.clientY;
       try { pad.setPointerCapture(e.pointerId); } catch (_) {}
@@ -229,9 +237,8 @@ class FreeboxRemoteCard extends HTMLElement {
       if (!active) return;
       active = false;
       const dx = e.clientX - sx, dy = e.clientY - sy;
-      const moved = Math.hypot(dx, dy);
       let key;
-      if (moved > TAP) {
+      if (Math.hypot(dx, dy) > TAP) {
         key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
       } else {
         const r = pad.getBoundingClientRect();
@@ -254,19 +261,19 @@ class FreeboxRemoteCard extends HTMLElement {
       (mp && !["off", "standby", "unavailable", "unknown"].includes(mp.state));
 
     const now = this._root.getElementById("now");
-    const dot = `<span class="dot" style="background:${on ? "#2ec27e" : "#8a8f97"};box-shadow:${on ? "0 0 6px #2ec27e" : "none"}"></span>`;
+    const dot = `<span class="dot" style="background:${on ? "#27C97D" : "#8a8f97"}"></span>`;
     let body = "<b>En veille</b>";
     if (on && mp) {
       const a = mp.attributes;
-      const name = esc(a.media_title || a.source || "Allum&eacute;");
-      const parts = [];
+      const name = esc(cfg.name || a.media_title || a.source || "Allume");
+      let sub = "";
       const chn = a.media_channel || a.channel_number;
-      if (chn) parts.push("cha&icirc;ne " + esc(chn));
-      if (mp.state === "playing") parts.push("&#9654; lecture");
-      else if (mp.state === "paused") parts.push("&#9208; pause");
-      body = `<b>${name}</b>` + (parts.length ? `<span class="m">&nbsp;&middot; ${parts.join(" &middot; ")}</span>` : "");
+      if (chn) sub += ` &middot; chaine ${esc(chn)}`;
+      if (mp.state === "playing") sub += ' &middot; <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> lecture';
+      else if (mp.state === "paused") sub += " &middot; pause";
+      body = `<b>${name}</b><span>${sub}</span>`;
     } else if (on) {
-      body = "<b>Allum&eacute;</b>";
+      body = "<b>Allume</b>";
     }
     now.innerHTML = dot + body;
   }
@@ -284,4 +291,4 @@ if (!window.customCards.some((c) => c.type === "freebox-remote-card")) {
     preview: false,
   });
 }
-console.info("%c FREEBOX-REMOTE-CARD ", "background:#f0a41e;color:#111;border-radius:3px");
+console.info("%c FREEBOX-REMOTE-CARD ", "background:#E5A93B;color:#111;border-radius:3px");
