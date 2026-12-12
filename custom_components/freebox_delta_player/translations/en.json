@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Freebox Delta Player",
+        "description": "Enter your Freebox address. Optionally add the player's IP and its network remote-control code now (you can also do it later in the options) to enable control.",
+        "data": {
+          "host": "Freebox host",
+          "remote_host": "Player IP address (for the remote)",
+          "remote_code": "Network remote-control code"
+        }
+      },
+      "link": {
+        "title": "Authorize on the Freebox",
+        "description": "An authorization request was sent. Look at the screen on the front of your Freebox Server and press the right arrow (→) to approve “Freebox Delta Player (HA)”, then submit."
+      },
+      "player": {
+        "title": "Choose the player",
+        "data": {
+          "player_id": "Player"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach the Freebox. Check the host and that you are on the same network.",
+      "pairing_pending": "Not approved yet. Approve the request on the Freebox screen, then submit again.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This player is already configured.",
+      "authorize_failed": "Authorization was refused or timed out. Start again.",
+      "no_player": "No player was found on this Freebox.",
+      "player_permission": "The app was paired but lacks the “Player” permission. In Freebox OS, open Settings → Access management → Applications, grant the “Player” right to “Freebox Delta Player (HA)”, then add the integration again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Freebox Delta Player options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)",
+          "remote_host": "Player IP address (for the remote)",
+          "remote_code": "Network remote-control code"
+        }
+      }
+    }
+  }
+}

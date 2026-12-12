@@ -1,0 +1,199 @@
+"""Config and options flow for the Freebox Delta Player integration."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.config_entries import (
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from .api import (
+    FreeboxAuthError,
+    FreeboxConnectionError,
+    FreeboxDeltaClient,
+    FreeboxError,
+)
+from .const import (
+    APP_ID,
+    APP_NAME,
+    APP_VERSION,
+    CONF_APP_TOKEN,
+    CONF_HOST,
+    CONF_PLAYER_API_VERSION,
+    CONF_PLAYER_ID,
+    CONF_REMOTE_CODE,
+    CONF_REMOTE_HOST,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_HOST,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    MIN_SCAN_INTERVAL,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle the pairing-based setup."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        self._host: str = DEFAULT_HOST
+        self._remote_host: str = ""
+        self._remote_code: str = ""
+        self._client: FreeboxDeltaClient | None = None
+        self._app_token: str | None = None
+        self._track_id: str | None = None
+        self._players: list[Any] = []
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Collect connection details, then start pairing."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._host = user_input[CONF_HOST].strip()
+            self._remote_host = user_input.get(CONF_REMOTE_HOST, "").strip()
+            self._remote_code = user_input.get(CONF_REMOTE_CODE, "").strip()
+            self._client = FreeboxDeltaClient(
+                async_get_clientsession(self.hass),
+                self._host,
+                app_id=APP_ID,
+                app_name=APP_NAME,
+                app_version=APP_VERSION,
+            )
+            try:
+                self._track_id = await self._client.authorize()
+                self._app_token = self._client._app_token  # noqa: SLF001
+            except FreeboxConnectionError:
+                errors["base"] = "cannot_connect"
+            except FreeboxError:
+                errors["base"] = "unknown"
+            else:
+                return await self.async_step_link()
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_HOST, default=self._host): str,
+                vol.Optional(CONF_REMOTE_HOST, default=self._remote_host): str,
+                vol.Optional(CONF_REMOTE_CODE, default=self._remote_code): str,
+            }
+        )
+        return self.async_show_form(
+            step_id="user", data_schema=schema, errors=errors
+        )
+
+    async def async_step_link(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Wait for the user to approve the app on the box, then finish."""
+        assert self._client is not None and self._track_id is not None
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            try:
+                status = await self._client.authorization_status(self._track_id)
+            except FreeboxError:
+                status = "unknown"
+
+            if status == "granted":
+                try:
+                    await self._client.open_session()
+                    self._players = await self._client.list_players()
+                except FreeboxAuthError:
+                    return self.async_abort(reason="player_permission")
+                except FreeboxConnectionError:
+                    errors["base"] = "cannot_connect"
+                except FreeboxError:
+                    errors["base"] = "unknown"
+                else:
+                    if not self._players:
+                        return self.async_abort(reason="no_player")
+                    if len(self._players) == 1:
+                        return await self._create_entry(self._players[0])
+                    return await self.async_step_player()
+            elif status in ("timeout", "denied", "unknown"):
+                return self.async_abort(reason="authorize_failed")
+            else:
+                errors["base"] = "pairing_pending"
+
+        return self.async_show_form(step_id="link", errors=errors)
+
+    async def async_step_player(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose which player to control when several are advertised."""
+        if user_input is not None:
+            chosen = next(
+                p for p in self._players if str(p.player_id) == user_input[CONF_PLAYER_ID]
+            )
+            return await self._create_entry(chosen)
+
+        options = {
+            str(p.player_id): f"{p.device_name} (id {p.player_id})"
+            for p in self._players
+        }
+        schema = vol.Schema({vol.Required(CONF_PLAYER_ID): vol.In(options)})
+        return self.async_show_form(step_id="player", data_schema=schema)
+
+    async def _create_entry(self, player: Any) -> ConfigFlowResult:
+        await self.async_set_unique_id(f"{self._host}-{player.player_id}")
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=player.device_name or "Freebox Delta Player",
+            data={
+                CONF_HOST: self._host,
+                CONF_APP_TOKEN: self._app_token,
+                CONF_PLAYER_ID: player.player_id,
+                CONF_PLAYER_API_VERSION: player.api_version,
+                CONF_REMOTE_HOST: self._remote_host,
+                CONF_REMOTE_CODE: self._remote_code,
+            },
+        )
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry) -> OptionsFlow:
+        return FreeboxDeltaOptionsFlow()
+
+
+class FreeboxDeltaOptionsFlow(OptionsFlow):
+    """Let the user tune the polling interval and remote settings."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+
+        data = self.config_entry.data
+        options = self.config_entry.options
+        schema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_SCAN_INTERVAL,
+                    default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                ): vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL)),
+                vol.Optional(
+                    CONF_REMOTE_HOST,
+                    default=options.get(
+                        CONF_REMOTE_HOST, data.get(CONF_REMOTE_HOST, "")
+                    ),
+                ): str,
+                vol.Optional(
+                    CONF_REMOTE_CODE,
+                    default=options.get(
+                        CONF_REMOTE_CODE, data.get(CONF_REMOTE_CODE, "")
+                    ),
+                ): str,
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)

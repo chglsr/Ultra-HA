@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Player Freebox Delta",
+        "description": "Saisissez l'adresse de votre Freebox. Vous pouvez déjà ajouter l'IP du Player et son code de télécommande réseau (ou le faire plus tard dans les options) pour activer le contrôle.",
+        "data": {
+          "host": "Hôte Freebox",
+          "remote_host": "Adresse IP du Player (pour la télécommande)",
+          "remote_code": "Code de la télécommande réseau"
+        }
+      },
+      "link": {
+        "title": "Autoriser sur la Freebox",
+        "description": "Une demande d'autorisation a été envoyée. Regardez l'écran en facade de votre Freebox Server et appuyez sur la flèche droite (→) pour valider « Freebox Delta Player (HA) », puis validez."
+      },
+      "player": {
+        "title": "Choisir le Player",
+        "data": {
+          "player_id": "Player"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de joindre la Freebox. Vérifiez l'hôte et que vous êtes sur le même réseau.",
+      "pairing_pending": "Pas encore validé. Validez la demande sur l'écran de la Freebox, puis recommencez.",
+      "unknown": "Erreur inattendue."
+    },
+    "abort": {
+      "already_configured": "Ce Player est déjà configuré.",
+      "authorize_failed": "Autorisation refusée ou expirée. Recommencez.",
+      "no_player": "Aucun Player trouvé sur cette Freebox.",
+      "player_permission": "L'application est appairée mais n'a pas la permission « Player ». Dans Freebox OS, ouvrez Paramètres → Gestion des accès → Applications, accordez le droit « Player » à « Freebox Delta Player (HA) », puis ré-ajoutez l'intégration."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options du Player Freebox Delta",
+        "data": {
+          "scan_interval": "Intervalle d'interrogation (secondes)",
+          "remote_host": "Adresse IP du Player (pour la télécommande)",
+          "remote_code": "Code de la télécommande réseau"
+        }
+      }
+    }
+  }
+}
