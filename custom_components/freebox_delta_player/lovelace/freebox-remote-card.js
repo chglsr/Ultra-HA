@@ -20,7 +20,6 @@ const APPS = [
   { source: "Prime Video", text: "prime",   bg: "#0A2472", fg: "#ffffff" },
   { source: "Disney+",     text: "Disney+", bg: "#0E0B31", fg: "#ffffff" },
   { source: "Canal+",      text: "CANAL+",  bg: "#000000", fg: "#ffffff" },
-  { source: "Molotov",     text: "Molotov", bg: "#111111", fg: "#F5C518" },
 ];
 
 const ICON = {

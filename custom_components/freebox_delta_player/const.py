@@ -50,7 +50,6 @@ APP_CATALOG: Final[dict[str, str]] = {
     "Disney+": "com.disneyplus",
     "Canal+": "fr.freebox.vodlauncher",
     "myCANAL": "com.mycanal",  # to verify
-    "Molotov": "com.molotov",  # to verify
     "OQEE": "net.oqee.androidtv",  # to verify
     "Spotify": "com.spotify",  # to verify
     "Twitch": "com.twitch",  # to verify
