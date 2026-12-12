@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.media_player import (
+    MediaPlayerDeviceClass,
     MediaPlayerEntity,
     MediaPlayerEntityFeature,
     MediaPlayerState,
@@ -47,6 +48,10 @@ class FreeboxDeltaMediaPlayer(FreeboxDeltaEntity, MediaPlayerEntity):
     """A Freebox Delta player as a Home Assistant media player."""
 
     _attr_name = None  # use the device name
+    # Declare a TV so Home Assistant's HomeKit bridge exposes this as a
+    # TelevisionMediaPlayer accessory (Apple remote widget + inputs), instead
+    # of a plain on/off MediaPlayer switch.
+    _attr_device_class = MediaPlayerDeviceClass.TV
     _attr_source_list = list(APP_CATALOG)
     _attr_media_image_remotely_accessible = False
 
