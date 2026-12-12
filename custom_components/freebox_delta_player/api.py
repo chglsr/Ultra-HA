@@ -438,13 +438,30 @@ class FreeboxDeltaClient:
         payload = _check_success(
             await self._request("GET", self._api_url("player/"))
         )
+        result = payload.get("result") or []
+        if isinstance(result, dict):  # some firmwares return a single object
+            result = [result]
         players: list[PlayerInfo] = []
-        for item in payload.get("result", []) or []:
+        for item in result:
+            if not isinstance(item, dict):
+                continue
+            raw_id = item.get("id", item.get("player_id"))
+            if raw_id is None:  # entry without an identifier -> skip, don't crash
+                continue
+            try:
+                pid = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            name = (
+                item.get("device_name")
+                or item.get("lan_name")
+                or f"Player {pid}"
+            )
             players.append(
                 PlayerInfo(
-                    player_id=int(item["id"]),
-                    device_name=item.get("device_name", f"Player {item.get('id')}"),
-                    api_version=str(item.get("api_version", "6")),
+                    player_id=pid,
+                    device_name=name,
+                    api_version=str(item.get("api_version") or "6"),
                     api_available=bool(item.get("api_available", False)),
                     reachable=bool(item.get("reachable", False)),
                     stb_type=item.get("stb_type"),

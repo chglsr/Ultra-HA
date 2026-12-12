@@ -118,7 +118,16 @@ class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerData]):
         """
         if self._player_confirmed:
             return
-        players = await self.client.list_players()  # may raise FreeboxPermissionError
+        try:
+            players = await self.client.list_players()
+        except FreeboxPermissionError:
+            raise  # handled upstream -> Repair issue, retry until the right is granted
+        except FreeboxError as err:
+            # The right is present but we could not enumerate players. The
+            # configured player (id 1 / v7 on a Delta) normally still works,
+            # so don't block setup on this; try again next cycle.
+            _LOGGER.debug("Could not list players (%s); keeping configured player", err)
+            return
         if players:
             chosen = next(
                 (p for p in players if p.player_id == self.player_id), players[0]

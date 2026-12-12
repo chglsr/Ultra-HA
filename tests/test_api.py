@@ -253,6 +253,64 @@ async def test_get_player_status_sends_auth_header() -> None:
 
 
 @pytest.mark.asyncio
+async def test_list_players_parses_and_skips_entries_without_id() -> None:
+    session = _FakeSession(
+        [
+            _FakeResponse({"api_version": "8.0"}),
+            _FakeResponse({"success": True, "result": {"challenge": "c"}}),
+            _FakeResponse(
+                {"success": True, "result": {"session_token": "S", "permissions": {}}}
+            ),
+            _FakeResponse(
+                {
+                    "success": True,
+                    "result": [
+                        {
+                            "id": 1,
+                            "device_name": "Freebox Player Delta",
+                            "api_version": "7.0",
+                            "stb_type": "delta",
+                        },
+                        {"device_name": "No id here"},  # must be skipped, not crash
+                    ],
+                }
+            ),
+        ]
+    )
+    client = FreeboxDeltaClient(
+        session, "mafreebox.freebox.fr", app_token="APPTOK", **APP_KWARGS
+    )
+    players = await client.list_players()
+    assert len(players) == 1
+    assert players[0].player_id == 1
+    assert players[0].device_name == "Freebox Player Delta"
+    assert players[0].api_version == "7.0"
+
+
+@pytest.mark.asyncio
+async def test_list_players_single_object_result() -> None:
+    session = _FakeSession(
+        [
+            _FakeResponse({"api_version": "8.0"}),
+            _FakeResponse({"success": True, "result": {"challenge": "c"}}),
+            _FakeResponse(
+                {"success": True, "result": {"session_token": "S", "permissions": {}}}
+            ),
+            _FakeResponse(
+                {"success": True, "result": {"id": 1, "lan_name": "Player"}}
+            ),
+        ]
+    )
+    client = FreeboxDeltaClient(
+        session, "mafreebox.freebox.fr", app_token="APPTOK", **APP_KWARGS
+    )
+    players = await client.list_players()
+    assert len(players) == 1
+    assert players[0].player_id == 1
+    assert players[0].device_name == "Player"
+
+
+@pytest.mark.asyncio
 async def test_open_session_without_token_raises() -> None:
     session = _FakeSession([_FakeResponse({"api_version": "8.0"})])
     client = FreeboxDeltaClient(session, "mafreebox.freebox.fr", **APP_KWARGS)
