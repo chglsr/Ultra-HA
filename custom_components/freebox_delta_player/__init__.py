@@ -28,7 +28,11 @@ _FRONTEND_KEY = f"{DOMAIN}_frontend_registered"
 
 
 async def _async_register_frontend(hass: HomeAssistant) -> None:
-    """Serve the bundled remote card and load it on every dashboard (once)."""
+    """Serve the bundled remote card and load it on every dashboard (once).
+
+    The script URL carries the integration version (``?v=x.y.z``) so browsers
+    re-download the card after every update instead of serving a stale copy.
+    """
     if hass.data.get(_FRONTEND_KEY):
         return
     hass.data[_FRONTEND_KEY] = True
@@ -39,9 +43,17 @@ async def _async_register_frontend(hass: HomeAssistant) -> None:
             [StaticPathConfig(CARD_URL, CARD_PATH, cache_headers=False)]
         )
         from homeassistant.components.frontend import add_extra_js_url
+        from homeassistant.loader import async_get_integration
 
-        add_extra_js_url(hass, CARD_URL)
-        _LOGGER.debug("Registered Freebox remote card at %s", CARD_URL)
+        version = "0"
+        try:
+            integration = await async_get_integration(hass, DOMAIN)
+            version = str(integration.version)
+        except Exception:  # version is only used for cache-busting
+            pass
+
+        add_extra_js_url(hass, f"{CARD_URL}?v={version}")
+        _LOGGER.debug("Registered Freebox remote card at %s?v=%s", CARD_URL, version)
     except Exception as err:  # never block setup on a frontend hiccup
         hass.data[_FRONTEND_KEY] = False
         _LOGGER.warning("Could not register the Freebox remote card: %s", err)
