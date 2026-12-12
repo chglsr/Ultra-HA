@@ -149,18 +149,15 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
                 status = "unknown"
 
             if status == "granted":
-                target = self._reauth_entry or self._reconfigure_entry
                 try:
                     await self._client.open_session()
-                    if target is None:
-                        self._players = await self._client.list_players()
-                except FreeboxPermissionError:
-                    return self.async_abort(reason="player_permission")
                 except FreeboxConnectionError:
                     errors["base"] = "cannot_connect"
                 except FreeboxError:
                     errors["base"] = "unknown"
                 else:
+                    # The token is valid now. For reauth/reconfigure, just
+                    # update it — no need to re-list players.
                     if self._reauth_entry is not None:
                         return self.async_update_reload_and_abort(
                             self._reauth_entry,
@@ -176,11 +173,22 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
                                 CONF_REMOTE_CODE: self._remote_code,
                             },
                         )
-                    if not self._players:
-                        return self.async_abort(reason="no_player")
-                    if len(self._players) == 1:
-                        return await self._create_entry(self._players[0])
-                    return await self.async_step_player()
+                    # New entry: try to list players, but DO NOT block on the
+                    # "Player" right. If it is missing, create the entry anyway
+                    # with the stored token; it self-heals once the right is
+                    # granted — no re-pairing needed.
+                    try:
+                        self._players = await self._client.list_players()
+                    except FreeboxPermissionError:
+                        return await self._create_pending_entry()
+                    except FreeboxError:
+                        errors["base"] = "unknown"
+                    else:
+                        if not self._players:
+                            return self.async_abort(reason="no_player")
+                        if len(self._players) == 1:
+                            return await self._create_entry(self._players[0])
+                        return await self.async_step_player()
             elif status in ("timeout", "denied", "unknown"):
                 return self.async_abort(reason="authorize_failed")
             else:
@@ -289,6 +297,31 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="reconfigure", data_schema=schema, errors=errors
+        )
+
+    async def _create_pending_entry(self) -> ConfigFlowResult:
+        """Create the entry even without the Player right yet.
+
+        The app is paired (token stored), so the integration is set up in a
+        retrying state showing a Repair; it recovers on its own as soon as the
+        user enables "Contrôle du Freebox Player" — without re-pairing.
+        The real player id/version is confirmed by the coordinator afterwards.
+        """
+        if self.unique_id is None:
+            await self.async_set_unique_id(f"{self._host}-player")
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title="Freebox Player Delta",
+            data={
+                CONF_HOST: self._host,
+                CONF_APP_TOKEN: self._app_token,
+                CONF_PLAYER_ID: 1,
+                CONF_PLAYER_API_VERSION: "v7",
+                CONF_PLAYER_NAME: "Freebox Player Delta",
+                CONF_PLAYER_MODEL: None,
+                CONF_REMOTE_HOST: self._remote_host,
+                CONF_REMOTE_CODE: self._remote_code,
+            },
         )
 
     async def _create_entry(self, player: Any) -> ConfigFlowResult:

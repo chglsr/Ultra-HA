@@ -9,5 +9,5 @@
   "issue_tracker": "https://github.com/chglsr/Ultra-HA/issues",
   "requirements": [],
   "zeroconf": ["_fbx-api._tcp.local."],
-  "version": "0.0.2"
+  "version": "0.0.3"
 }

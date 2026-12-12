@@ -89,6 +89,7 @@ class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerData]):
         self.recordings_count: int | None = None
         self._pvr_ok = True
         self._enriched = False
+        self._player_confirmed = False
 
     async def _async_enrich(self) -> None:
         """One-off: discover the player IP/MAC and cache the channel map."""
@@ -108,8 +109,31 @@ class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerData]):
         except FreeboxError as err:
             _LOGGER.debug("Channel map fetch failed: %s", err)
 
+    async def _async_ensure_player(self) -> None:
+        """Confirm the real player id/version once (needs the Player right).
+
+        Lets setup complete with a placeholder player: as soon as the user
+        grants "Contrôle du Freebox Player", this picks up the real player
+        without any re-pairing. In-memory only; no entry rewrite.
+        """
+        if self._player_confirmed:
+            return
+        players = await self.client.list_players()  # may raise FreeboxPermissionError
+        if players:
+            chosen = next(
+                (p for p in players if p.player_id == self.player_id), players[0]
+            )
+            self.player_id = chosen.player_id
+            self.player_api_version = chosen.api_version
+            if chosen.device_name:
+                self.player_name = chosen.device_name
+            if chosen.stb_type:
+                self.model = chosen.stb_type
+        self._player_confirmed = True
+
     async def _async_update_data(self) -> PlayerData:
         try:
+            await self._async_ensure_player()
             state = await self.client.get_player_status(
                 self.player_id, self.player_api_version
             )
