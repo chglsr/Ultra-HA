@@ -13,6 +13,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .api import (
     FreeboxConnectionError,
@@ -57,6 +58,7 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
         self._players: list[Any] = []
         self._reauth_entry = None
         self._reconfigure_entry = None
+        self._discovered_name = "Freebox"
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -93,6 +95,44 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="user", data_schema=schema, errors=errors
+        )
+
+    async def async_step_zeroconf(
+        self, discovery_info: ZeroconfServiceInfo
+    ) -> ConfigFlowResult:
+        """A Freebox announced itself on the network (mDNS ``_fbx-api``)."""
+        props = discovery_info.properties or {}
+        uid = props.get("uid")
+        if uid:
+            await self.async_set_unique_id(f"freebox-{uid}")
+            self._abort_if_unique_id_configured()
+        # The box is always reachable locally at this name; keep it simple.
+        self._host = DEFAULT_HOST
+        box = props.get("box_model_name") or props.get("box_model") or "Freebox"
+        self.context["title_placeholders"] = {"name": box}
+        self._discovered_name = box
+        return await self.async_step_discovery_confirm()
+
+    async def async_step_discovery_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm the discovered Freebox, then start pairing."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._client = self._new_client()
+            try:
+                self._track_id = await self._client.authorize()
+                self._app_token = self._client._app_token  # noqa: SLF001
+            except FreeboxConnectionError:
+                errors["base"] = "cannot_connect"
+            except FreeboxError:
+                errors["base"] = "unknown"
+            else:
+                return await self.async_step_link()
+        return self.async_show_form(
+            step_id="discovery_confirm",
+            errors=errors,
+            description_placeholders={"name": self._discovered_name},
         )
 
     async def async_step_link(
@@ -252,7 +292,8 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def _create_entry(self, player: Any) -> ConfigFlowResult:
-        await self.async_set_unique_id(f"{self._host}-{player.player_id}")
+        if self.unique_id is None:
+            await self.async_set_unique_id(f"{self._host}-{player.player_id}")
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
             title=player.device_name or "Freebox Delta Player",

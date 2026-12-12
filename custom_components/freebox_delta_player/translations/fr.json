@@ -1,18 +1,23 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "user": {
         "title": "Player Freebox Delta",
-        "description": "Saisissez l'adresse de votre Freebox. Vous pouvez déjà ajouter l'IP du Player et son code de télécommande réseau (ou le faire plus tard dans les options) pour activer le contrôle.",
+        "description": "Laissez l'hôte par défaut sauf si vous l'avez modifié. Les deux champs ci-dessous sont **optionnels** : laissez-les vides et l'IP du Player est détectée automatiquement. Le code télécommande réseau ne sert qu'aux touches power/flèches/OK — vous pouvez l'ajouter maintenant ou plus tard dans les Options.\n\nAprès avoir validé, on vous demandera d'autoriser l'app sur l'écran de la Freebox.",
         "data": {
           "host": "Hôte Freebox",
-          "remote_host": "Adresse IP du Player (pour la télécommande)",
-          "remote_code": "Code de la télécommande réseau"
+          "remote_host": "Adresse IP du Player (optionnel, auto-détecté)",
+          "remote_code": "Code télécommande réseau (optionnel — Player > Réglages > Système)"
         }
       },
+      "discovery_confirm": {
+        "title": "Freebox trouvée : {name}",
+        "description": "Une Freebox a été trouvée sur votre réseau. Pour l'ajouter, validez ci-dessous : une demande d'autorisation sera envoyée, puis validez-la sur l'écran de la Freebox (flèche droite →). L'IP du Player est détectée automatiquement ; vous pourrez ajouter le code télécommande plus tard dans les Options pour les touches power/flèches."
+      },
       "link": {
-        "title": "Autoriser sur la Freebox",
-        "description": "Une demande d'autorisation a été envoyée. Regardez l'écran en facade de votre Freebox Server et appuyez sur la flèche droite (→) pour valider « Freebox Delta Player (HA) », puis validez."
+        "title": "Valider sur la Freebox",
+        "description": "Presque fini. Maintenant :\n\n1. Allez devant votre **Freebox Server** et regardez son **écran en façade**.\n2. Appuyez sur la **flèche droite (→)** pour valider « Freebox Delta Player (HA) ».\n3. Revenez ici et cliquez sur **Valider**.\n\nEnsuite, dans **Freebox OS > Paramètres > Gestion des accès > Applications**, accordez le droit **« Player »** à cette app (il n'est jamais accordé automatiquement)."
       },
       "player": {
         "title": "Choisir le Player",
