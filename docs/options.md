@@ -1,4 +1,29 @@
-# Options à ajouter — pour / contre
+# Options — statut & roadmap
+
+## ✅ Livré (v1.x)
+- Volume absolu + muet ; apps en **sources** (= entrées favorites HomeKit) ; zapping
+  par **numéro ou nom** (`play_media`) ; **média enrichi** (logo de chaîne) ;
+  **infos appareil** (MAC/modèle/version).
+- **Capteurs** : chaîne en cours, appli en cours, « TV allumée » (binaire) → donne
+  les **déclencheurs d'appareil** gratuitement ; **boutons** dédiés (= actions d'appareil).
+- **Diagnostics** téléchargeables.
+- **Auto-découverte de l'IP** du Player (LAN) + **code optionnel**.
+- **Ré-authentification**, **reconfiguration** sans suppression, alerte **Réparation**
+  si droit « Player » manquant, **multi-Player** (ajouter l'intégration par box).
+- **Recordings** : compteur d'enregistrements (best-effort).
+
+## ⏳ Reste / à affiner
+- **Logo de marque Free** : en attente de l'image (voir `brands/`), puis PR vers
+  `home-assistant/brands`.
+- **Packaging HACS** : `hacs.json` + une *release* `v1.0.0`.
+- **EPG** : titre de l'émission en cours (aujourd'hui : nom de chaîne + logo).
+- **Lancer un enregistrement** (aujourd'hui : seulement le compteur).
+- **Player Ultra (Android TV)** : intégration à part (protocole Android TV Remote v2).
+- **Tests d'intégration HA** (config flow + entités) via `pytest-homeassistant-custom-component`.
+
+---
+
+# Options à ajouter — pour / contre (détail)
 
 Liste des évolutions possibles au-delà de la v1 (Player Delta : état + contrôle).
 Chaque option indique l'intérêt, le coût/risque, et ma reco de priorité.

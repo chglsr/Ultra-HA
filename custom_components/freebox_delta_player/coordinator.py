@@ -8,6 +8,8 @@ from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -16,6 +18,7 @@ from .api import (
     FreeboxConnectionError,
     FreeboxDeltaClient,
     FreeboxError,
+    FreeboxPermissionError,
     PlayerState,
     VolumeState,
 )
@@ -83,6 +86,8 @@ class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerData]):
         )
         self.player_mac: str | None = None
         self.channel_number_map: dict[str, int] = {}
+        self.recordings_count: int | None = None
+        self._pvr_ok = True
         self._enriched = False
 
     async def _async_enrich(self) -> None:
@@ -115,11 +120,39 @@ class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerData]):
             except FreeboxError:
                 volume = VolumeState()  # volume endpoint not always available
         except FreeboxAuthError as err:
-            raise UpdateFailed(f"Authentication failed: {err}") from err
+            # Token invalid/expired -> ask the user to re-pair (reauth flow).
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except FreeboxPermissionError as err:
+            self._async_raise_permission_issue()
+            raise UpdateFailed(f"Missing the Player right: {err}") from err
         except FreeboxConnectionError as err:
             raise UpdateFailed(f"Cannot reach the Freebox: {err}") from err
         except FreeboxError as err:
             raise UpdateFailed(str(err)) from err
 
+        # If we got here, the Player right is present: clear any prior issue.
+        ir.async_delete_issue(self.hass, DOMAIN, f"player_permission_{self.entry.entry_id}")
         await self._async_enrich()
+        await self._async_update_recordings()
         return PlayerData(state=state, volume=volume)
+
+    def _async_raise_permission_issue(self) -> None:
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            f"player_permission_{self.entry.entry_id}",
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="player_permission",
+            translation_placeholders={"name": self.entry.title},
+        )
+
+    async def _async_update_recordings(self) -> None:
+        """Best-effort PVR recordings count; stops trying after the first failure."""
+        if not self._pvr_ok:
+            return
+        try:
+            self.recordings_count = await self.client.get_recordings_count()
+        except FreeboxError:
+            self._pvr_ok = False
+            self.recordings_count = None

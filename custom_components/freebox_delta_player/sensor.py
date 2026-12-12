@@ -22,6 +22,7 @@ async def async_setup_entry(
         [
             FreeboxChannelSensor(coordinator),
             FreeboxAppSensor(coordinator),
+            FreeboxRecordingsSensor(coordinator),
         ]
     )
 
@@ -73,3 +74,19 @@ class FreeboxAppSensor(FreeboxDeltaEntity, SensorEntity):
         if not package:
             return None
         return PACKAGE_NAMES.get(package, package)
+
+
+class FreeboxRecordingsSensor(FreeboxDeltaEntity, SensorEntity):
+    """Number of finished PVR recordings (best-effort)."""
+
+    _attr_translation_key = "recordings"
+    _attr_icon = "mdi:record-rec"
+    _attr_native_unit_of_measurement = "recordings"
+
+    def __init__(self, coordinator: FreeboxDeltaCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.entry.unique_id}-recordings"
+
+    @property
+    def native_value(self) -> int | None:
+        return self.coordinator.recordings_count

@@ -19,6 +19,19 @@
         "data": {
           "player_id": "Player"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authorize on the Freebox",
+        "description": "The stored authorization is no longer valid. A new request will be sent: approve it on the Freebox screen (right arrow →), then submit."
+      },
+      "reconfigure": {
+        "title": "Reconfigure the Freebox Delta Player",
+        "description": "Change the Freebox host, the player IP or the network remote code. If you change the host, you will be asked to re-authorize on the box.",
+        "data": {
+          "host": "Freebox host",
+          "remote_host": "Player IP address (for the remote)",
+          "remote_code": "Network remote-control code"
+        }
       }
     },
     "error": {
@@ -30,7 +43,15 @@
       "already_configured": "This player is already configured.",
       "authorize_failed": "Authorization was refused or timed out. Start again.",
       "no_player": "No player was found on this Freebox.",
-      "player_permission": "The app was paired but lacks the “Player” permission. In Freebox OS, open Settings → Access management → Applications, grant the “Player” right to “Freebox Delta Player (HA)”, then add the integration again."
+      "player_permission": "The app was paired but lacks the “Player” permission. In Freebox OS, open Settings → Access management → Applications, grant the “Player” right to “Freebox Delta Player (HA)”, then add the integration again.",
+      "reauth_successful": "Re-authorization succeeded.",
+      "reconfigure_successful": "Reconfiguration saved."
+    }
+  },
+  "issues": {
+    "player_permission": {
+      "title": "Freebox “Player” permission missing",
+      "description": "Home Assistant paired with your Freebox but cannot read or control the player “{name}” because the “Player” right is not granted.\n\nFix it in Freebox OS: Settings → Access management → Applications, then enable the “Player” right for “Freebox Delta Player (HA)”. The integration recovers on its own once the right is granted."
     }
   },
   "options": {
@@ -48,7 +69,8 @@
   "entity": {
     "sensor": {
       "current_channel": { "name": "Current channel" },
-      "current_app": { "name": "Current app" }
+      "current_app": { "name": "Current app" },
+      "recordings": { "name": "Recordings" }
     },
     "binary_sensor": {
       "tv_on": { "name": "TV on" }

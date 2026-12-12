@@ -15,10 +15,10 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import (
-    FreeboxAuthError,
     FreeboxConnectionError,
     FreeboxDeltaClient,
     FreeboxError,
+    FreeboxPermissionError,
 )
 from .const import (
     APP_ID,
@@ -55,6 +55,8 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
         self._app_token: str | None = None
         self._track_id: str | None = None
         self._players: list[Any] = []
+        self._reauth_entry = None
+        self._reconfigure_entry = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -107,16 +109,33 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
                 status = "unknown"
 
             if status == "granted":
+                target = self._reauth_entry or self._reconfigure_entry
                 try:
                     await self._client.open_session()
-                    self._players = await self._client.list_players()
-                except FreeboxAuthError:
+                    if target is None:
+                        self._players = await self._client.list_players()
+                except FreeboxPermissionError:
                     return self.async_abort(reason="player_permission")
                 except FreeboxConnectionError:
                     errors["base"] = "cannot_connect"
                 except FreeboxError:
                     errors["base"] = "unknown"
                 else:
+                    if self._reauth_entry is not None:
+                        return self.async_update_reload_and_abort(
+                            self._reauth_entry,
+                            data_updates={CONF_APP_TOKEN: self._app_token},
+                        )
+                    if self._reconfigure_entry is not None:
+                        return self.async_update_reload_and_abort(
+                            self._reconfigure_entry,
+                            data_updates={
+                                CONF_HOST: self._host,
+                                CONF_APP_TOKEN: self._app_token,
+                                CONF_REMOTE_HOST: self._remote_host,
+                                CONF_REMOTE_CODE: self._remote_code,
+                            },
+                        )
                     if not self._players:
                         return self.async_abort(reason="no_player")
                     if len(self._players) == 1:
@@ -145,6 +164,92 @@ class FreeboxDeltaConfigFlow(ConfigFlow, domain=DOMAIN):
         }
         schema = vol.Schema({vol.Required(CONF_PLAYER_ID): vol.In(options)})
         return self.async_show_form(step_id="player", data_schema=schema)
+
+    def _new_client(self) -> FreeboxDeltaClient:
+        return FreeboxDeltaClient(
+            async_get_clientsession(self.hass),
+            self._host,
+            app_id=APP_ID,
+            app_name=APP_NAME,
+            app_version=APP_VERSION,
+        )
+
+    # -- Reauth: re-pair when the token/permission is lost ------------------
+
+    async def async_step_reauth(
+        self, entry_data: dict[str, Any]
+    ) -> ConfigFlowResult:
+        self._reauth_entry = self._get_reauth_entry()
+        self._host = entry_data[CONF_HOST]
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._client = self._new_client()
+            try:
+                self._track_id = await self._client.authorize()
+                self._app_token = self._client._app_token  # noqa: SLF001
+            except FreeboxConnectionError:
+                errors["base"] = "cannot_connect"
+            except FreeboxError:
+                errors["base"] = "unknown"
+            else:
+                return await self.async_step_link()
+        return self.async_show_form(step_id="reauth_confirm", errors=errors)
+
+    # -- Reconfigure: change host / player IP / remote code -----------------
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            new_host = user_input[CONF_HOST].strip()
+            self._remote_host = user_input.get(CONF_REMOTE_HOST, "").strip()
+            self._remote_code = user_input.get(CONF_REMOTE_CODE, "").strip()
+            if new_host == entry.data[CONF_HOST]:
+                # No re-pairing needed, just update the stored settings.
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates={
+                        CONF_REMOTE_HOST: self._remote_host,
+                        CONF_REMOTE_CODE: self._remote_code,
+                    },
+                )
+            # Host changed -> re-pair against the new box.
+            self._host = new_host
+            self._reconfigure_entry = entry
+            self._client = self._new_client()
+            try:
+                self._track_id = await self._client.authorize()
+                self._app_token = self._client._app_token  # noqa: SLF001
+            except FreeboxConnectionError:
+                errors["base"] = "cannot_connect"
+            except FreeboxError:
+                errors["base"] = "unknown"
+            else:
+                return await self.async_step_link()
+
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_HOST, default=entry.data[CONF_HOST]): str,
+                vol.Optional(
+                    CONF_REMOTE_HOST,
+                    default=entry.data.get(CONF_REMOTE_HOST, ""),
+                ): str,
+                vol.Optional(
+                    CONF_REMOTE_CODE,
+                    default=entry.data.get(CONF_REMOTE_CODE, ""),
+                ): str,
+            }
+        )
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=schema, errors=errors
+        )
 
     async def _create_entry(self, player: Any) -> ConfigFlowResult:
         await self.async_set_unique_id(f"{self._host}-{player.player_id}")

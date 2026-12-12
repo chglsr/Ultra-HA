@@ -19,6 +19,19 @@
         "data": {
           "player_id": "Player"
         }
+      },
+      "reauth_confirm": {
+        "title": "Ré-autoriser sur la Freebox",
+        "description": "L'autorisation enregistrée n'est plus valide. Une nouvelle demande va être envoyée : validez-la sur l'écran de la Freebox (flèche droite →), puis validez ici."
+      },
+      "reconfigure": {
+        "title": "Reconfigurer le Player Freebox Delta",
+        "description": "Modifiez l'hôte Freebox, l'IP du Player ou le code télécommande réseau. Si vous changez l'hôte, une ré-autorisation sur la box sera demandée.",
+        "data": {
+          "host": "Hôte Freebox",
+          "remote_host": "Adresse IP du Player (pour la télécommande)",
+          "remote_code": "Code de la télécommande réseau"
+        }
       }
     },
     "error": {
@@ -30,7 +43,15 @@
       "already_configured": "Ce Player est déjà configuré.",
       "authorize_failed": "Autorisation refusée ou expirée. Recommencez.",
       "no_player": "Aucun Player trouvé sur cette Freebox.",
-      "player_permission": "L'application est appairée mais n'a pas la permission « Player ». Dans Freebox OS, ouvrez Paramètres → Gestion des accès → Applications, accordez le droit « Player » à « Freebox Delta Player (HA) », puis ré-ajoutez l'intégration."
+      "player_permission": "L'application est appairée mais n'a pas la permission « Player ». Dans Freebox OS, ouvrez Paramètres → Gestion des accès → Applications, accordez le droit « Player » à « Freebox Delta Player (HA) », puis ré-ajoutez l'intégration.",
+      "reauth_successful": "Ré-autorisation réussie.",
+      "reconfigure_successful": "Reconfiguration enregistrée."
+    }
+  },
+  "issues": {
+    "player_permission": {
+      "title": "Permission « Player » Freebox manquante",
+      "description": "Home Assistant est appairé à votre Freebox mais ne peut pas lire ni piloter le player « {name} » car le droit « Player » n'est pas accordé.\n\nCorrigez-le dans Freebox OS : Paramètres → Gestion des accès → Applications, puis activez le droit « Player » pour « Freebox Delta Player (HA) ». L'intégration se rétablit toute seule une fois le droit accordé."
     }
   },
   "options": {
@@ -48,7 +69,8 @@
   "entity": {
     "sensor": {
       "current_channel": { "name": "Chaîne en cours" },
-      "current_app": { "name": "Application en cours" }
+      "current_app": { "name": "Application en cours" },
+      "recordings": { "name": "Enregistrements" }
     },
     "binary_sensor": {
       "tv_on": { "name": "TV allumée" }

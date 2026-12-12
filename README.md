@@ -53,31 +53,68 @@ On the player: *Settings → System → Freebox Player information →
 “Network remote-control code”* (an 8-character code). The player IP is shown in
 the same area, or in your Freebox LAN device list.
 
-## Entities
+## Entities (one device, grouped)
 
-- `media_player.<name>` — state + power/volume/channel/play controls.
+Everything is grouped under a **single device** (“Freebox Delta Player”), exactly
+like the Android TV / Apple TV devices:
+
+- `media_player.<name>` — power, **absolute volume + mute**, play/pause,
+  channel up/down, current channel + **channel logo** as artwork, and
+  **apps as sources** (`select_source`).
 - `remote.<name>` — `remote.send_command` with any Freebox key
   (e.g. `home`, `ok`, `up`, `red`, `vol_inc`, `prog_inc`, `1`…).
+- `sensor.<name>_current_channel`, `sensor.<name>_current_app`,
+  `sensor.<name>_recordings` (best-effort PVR count).
+- `binary_sensor.<name>_tv_on` — gives you device-based automation triggers
+  (“when the TV turns on”) for free.
+- `button.*` — ready-made buttons: Home, OK, Back, arrows, Guide, colours, Rec…
 
-Example:
+### Zapping by number or name
 
 ```yaml
-service: remote.send_command
+service: media_player.play_media
 target:
-  entity_id: remote.freebox_delta_player
+  entity_id: media_player.freebox_delta_player
 data:
-  command:
-    - home
-    - down
-    - ok
+  media_content_type: channel
+  media_content_id: "6"        # or a name like "M6"
 ```
 
-## HomeKit (bonus)
+### Launch an app
 
-Once the `media_player` entity exists, add it to Home Assistant’s **HomeKit
-Bridge** (`homekit:` integration) and it appears in the Apple Home app as a
-Television accessory, with the iOS Remote widget for navigation. No HomeBridge
-needed.
+```yaml
+service: media_player.select_source
+target:
+  entity_id: media_player.freebox_delta_player
+data:
+  source: Netflix
+```
+
+## HomeKit (bonus) — apps as favourite inputs
+
+Add the `media_player` entity to Home Assistant’s **HomeKit Bridge**
+(`homekit:` integration): it appears in the Apple Home app as a Television
+accessory, with the iOS Remote widget for navigation. Because the media player
+exposes **apps as sources**, HomeKit shows them as **selectable inputs**
+(Free TV, Netflix, YouTube, Molotov, Prime Video, Disney+…) — the same
+“favourite inputs” experience as an Android TV. No HomeBridge needed.
+
+## Reconfigure / recover
+
+- **Options** (gear icon): polling interval, player IP, remote code.
+- **Reconfigure**: change the Freebox host, player IP or remote code without
+  removing the integration.
+- **Re-authorize**: if the token is lost, Home Assistant prompts you to approve
+  again on the box.
+- **Repair**: if the “Player” permission is missing, a Repair issue appears with
+  the exact Freebox OS steps; the integration recovers once it’s granted.
+
+## Brand logo
+
+A device logo (the “Free” logo on the device page) is served by Home Assistant’s
+[brands repository](https://github.com/home-assistant/brands), not by a custom
+integration. Drop the provided logo into `brands/` here (see `brands/README.md`)
+and submit it to `home-assistant/brands` under domain `freebox_delta_player`.
 
 ## Development
 

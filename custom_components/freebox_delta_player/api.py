@@ -57,6 +57,10 @@ class FreeboxApiError(FreeboxError):
     """Raised when the API returns ``success: false``."""
 
 
+class FreeboxPermissionError(FreeboxError):
+    """Raised when the session lacks a required right (e.g. the Player right)."""
+
+
 # ----------------------------------------------------------------------------
 # Pure helpers (no I/O — unit tested directly)
 # ----------------------------------------------------------------------------
@@ -256,6 +260,8 @@ def _check_success(payload: dict[str, Any]) -> dict[str, Any]:
         error_code = payload.get("error_code") if isinstance(payload, dict) else None
         if error_code in ("auth_required", "invalid_token"):
             raise FreeboxAuthError(msg or error_code)
+        if error_code in ("insufficient_rights", "invalid_rights"):
+            raise FreeboxPermissionError(msg or error_code)
         raise FreeboxApiError(msg or "Freebox API returned an error")
     return payload
 
@@ -553,6 +559,15 @@ class FreeboxDeltaClient:
         except FreeboxError:
             return {}
         return build_channel_number_map(data)
+
+    async def get_recordings_count(self) -> int | None:
+        """Return the number of finished PVR recordings (best-effort)."""
+        await self._ensure_session()
+        data = _check_success(
+            await self._request("GET", self._api_url("pvr/finished/"))
+        )
+        result = data.get("result")
+        return len(result) if isinstance(result, list) else None
 
     def channel_logo_url(self, channel_uuid: str) -> str:
         """Best-effort URL of a channel logo, for media artwork."""
