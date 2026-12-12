@@ -33,25 +33,27 @@ MIN_SCAN_INTERVAL: Final = 2
 POWER_STATE_RUNNING: Final = "running"
 POWER_STATE_STANDBY: Final = "standby"
 
-# Foreground app packages we recognise.
+# Foreground app packages we recognise (Freebox Player Delta ids).
 PACKAGE_TV: Final = "fr.freebox.tv"
-PACKAGE_HOME: Final = "fr.freebox.home"
+PACKAGE_HOME: Final = "fr.freebox.overlayhome"
 
 # Apps exposed as media_player sources (shown as "inputs" in HomeKit).
 # name -> package, opened via the player control/open endpoint ("app:<package>").
+# Ids confirmed from a real Freebox Player Delta's foreground-app history.
+# Those marked "to verify" are best guesses pending confirmation on the box.
 APP_CATALOG: Final[dict[str, str]] = {
     "Free TV": "fr.freebox.tv",
-    "Accueil": "fr.freebox.home",
-    "Netflix": "com.netflix.ninja",
-    "YouTube": "com.google.android.youtube.tv",
-    "Prime Video": "com.amazon.amazonvideo.livingroom",
-    "Disney+": "com.disney.disneyplus",
-    "Molotov": "tv.molotov.app",
-    "Canal+": "com.canalplus.canalplus",
-    "myCANAL": "com.canalplus.mycanal",
-    "OQEE": "net.oqee.androidtv",
-    "Spotify": "com.spotify.tv.android",
-    "Twitch": "tv.twitch.android.app",
+    "Accueil": "fr.freebox.overlayhome",
+    "Netflix": "com.netflix",
+    "YouTube": "com.youtube.tv",
+    "Prime Video": "com.primevideo",
+    "Disney+": "com.disneyplus",
+    "Canal+": "com.canalplus",  # to verify
+    "myCANAL": "com.mycanal",  # to verify
+    "Molotov": "com.molotov",  # to verify
+    "OQEE": "net.oqee.androidtv",  # to verify
+    "Spotify": "com.spotify",  # to verify
+    "Twitch": "com.twitch",  # to verify
 }
 
 # Human-readable name for a package (reverse of APP_CATALOG), for display.
