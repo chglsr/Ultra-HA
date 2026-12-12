@@ -116,8 +116,8 @@ class FreeboxRemoteCard extends HTMLElement {
         .pad .hint{position:absolute;left:50%;top:calc(50% + 42px);transform:translateX(-50%);font-size:8.5px;color:#9BA2AE;
           pointer-events:none;white-space:nowrap}
 
-        .free{width:132px;height:46px;border-radius:999px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;
-          font-style:italic;font-weight:800;font-size:24px;color:#E11B22}
+        .free{width:132px;height:46px;border-radius:999px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center}
+        .free svg{height:21px;width:auto;display:block}
 
         .ctrls{display:flex;justify-content:space-between;align-items:center;padding:0 6px;margin-bottom:18px}
         .vcap{width:54px;height:134px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 0}
@@ -171,13 +171,13 @@ class FreeboxRemoteCard extends HTMLElement {
           <div class="hint">tap &middot; ou glisser</div>
         </div>
 
-        <button class="free soft btn" data-key="tv">free</button>
+        <button class="free soft btn" data-key="tv"><svg viewBox="0 0 96 44" fill="none" stroke="#E11B22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11C20 6 15 5 12 8 10 10 10 13 10 16L10 36"/><path d="M5 19H19"/><path d="M30 17V36"/><path d="M30 21C32 17 37 16 40 17"/><path d="M47 27H62C62 19 55 15 50 18 45 21 45 31 50 34 54 36 59 34 62 31"/><path d="M70 27H85C85 19 78 15 73 18 68 21 68 31 73 34 77 36 82 34 85 31"/></svg></button>
 
         <div class="ctrls">
           <div class="vcap soft">
             <button class="s btn" data-key="vol_inc">+</button>
             <span class="lbl">VOL</span>
-            <button class="well ins btn" data-key="vol_dec">&minus;</button>
+            <button class="s btn" data-key="vol_dec">&minus;</button>
           </div>
           <div class="midc">
             <button class="cb soft btn" data-key="mute"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
