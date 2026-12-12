@@ -75,6 +75,15 @@ class FreeboxAppSensor(FreeboxDeltaEntity, SensorEntity):
             return None
         return PACKAGE_NAMES.get(package, package)
 
+    @property
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        # Expose the raw package id of the foreground app. Open an app on the
+        # Freebox and read this to learn its exact launch id (for app sources).
+        data = self.coordinator.data
+        if data is None:
+            return {}
+        return {"package": data.state.foreground_package}
+
 
 class FreeboxRecordingsSensor(FreeboxDeltaEntity, SensorEntity):
     """Number of finished PVR recordings (best-effort)."""
