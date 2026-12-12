@@ -114,10 +114,8 @@ class FreeboxRemoteCard extends HTMLElement {
         .pad .lf{left:18px;top:50%;transform:translateY(-50%)}.pad .rt{right:18px;top:50%;transform:translateY(-50%)}
         .pad .hint{position:absolute;bottom:50%;left:50%;transform:translate(-50%,46px);font-size:10px;color:var(--mut);letter-spacing:.3px;pointer-events:none;white-space:nowrap}
 
-        .round2{display:flex;justify-content:center;gap:40px}
-        .rbtn{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tx)}
-        .rbtn svg{width:28px;height:28px;stroke:var(--tx);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-        .free{font-style:italic;font-weight:800;font-size:26px;color:#c0392b;letter-spacing:-1px}
+        .free{display:block;width:44%;margin:0 auto;height:62px;border-radius:31px;
+          font-style:italic;font-weight:800;font-size:26px;color:#c0392b;letter-spacing:-1px}
 
         .ctrls{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center}
         .cap2{border-radius:40px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -171,10 +169,7 @@ class FreeboxRemoteCard extends HTMLElement {
           <div class="hint">tap &middot; ou glisser</div>
         </div>
 
-        <div class="round2">
-          <button class="rbtn soft btn" data-key="back"><svg viewBox="0 0 24 24"><path d="M9 18l-6-6 6-6"/><path d="M3 12h13a5 5 0 0 1 5 5v1"/></svg></button>
-          <button class="rbtn soft btn" data-key="tv"><span class="free">free</span></button>
-        </div>
+        <button class="free soft btn" data-key="tv">free</button>
 
         <div class="ctrls">
           <div class="cap2 soft"><button class="rb btn" data-key="vol_inc">+</button><span class="lbl">VOL</span><button class="rb btn" data-key="vol_dec">&minus;</button></div>
