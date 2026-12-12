@@ -1,0 +1,82 @@
+blueprint:
+  name: Freebox Player Delta - HomeKit remote navigation
+  description: >
+    Relay the Apple Home (HomeKit) TV remote to a Freebox Player Delta.
+
+
+    Expose the Freebox `media_player` as a **Television** in Home Assistant's
+    HomeKit Bridge and you already get, natively: power on/off, app/source
+    selection (the apps show up as "inputs"), volume, mute, play/pause and Siri.
+
+
+    What HomeKit does *not* send to the media player are the directional keys of
+    the on-screen Apple remote (arrows, OK/select, Back, Exit, Info and the
+    transport keys). Instead Home Assistant fires a
+    `homekit_tv_remote_key_pressed` event. This blueprint listens for that event
+    and forwards each key to the Freebox remote, giving you the **full
+    navigation pad** from the iPhone/iPad remote widget.
+  domain: automation
+  author: Ultra-HA
+  homeassistant:
+    min_version: "2024.10.0"
+  source_url: https://github.com/chglsr/Ultra-HA/blob/main/blueprints/automation/freebox_delta_player/homekit_remote_navigation.yaml
+  input:
+    media_player_entity:
+      name: Freebox media player (exposed to HomeKit)
+      description: >
+        The media_player entity you added to the HomeKit Bridge as a Television.
+        Its entity_id is what HomeKit stamps on every remote-key event.
+      selector:
+        entity:
+          filter:
+            - integration: freebox_delta_player
+              domain: media_player
+    remote_entity:
+      name: Freebox remote
+      description: >
+        The matching remote entity of the same player. The key presses are sent
+        here via remote.send_command.
+      selector:
+        entity:
+          filter:
+            - integration: freebox_delta_player
+              domain: remote
+
+# Keep key presses in order and never drop one when the user navigates quickly.
+mode: queued
+max: 30
+max_exceeded: silent
+
+triggers:
+  - trigger: event
+    event_type: homekit_tv_remote_key_pressed
+    event_data:
+      entity_id: !input media_player_entity
+
+# HomeKit remote key name -> Freebox network remote key.
+# (play_pause is omitted on purpose: the media_player handles it natively.)
+variables:
+  keymap:
+    arrow_up: up
+    arrow_down: down
+    arrow_left: left
+    arrow_right: right
+    select: ok
+    back: back
+    exit: home
+    information: info
+    rewind: bwd
+    fast_forward: fwd
+    next_track: next
+    previous_track: prev
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.data.key_name in keymap }}"
+
+actions:
+  - action: remote.send_command
+    target:
+      entity_id: !input remote_entity
+    data:
+      command: "{{ keymap[trigger.event.data.key_name] }}"

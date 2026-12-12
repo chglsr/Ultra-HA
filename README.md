@@ -126,14 +126,40 @@ ready-made config is provided in
 [`docs/lovelace-remote-card.yaml`](docs/lovelace-remote-card.yaml): install that
 card from HACS, then add a *Manual* card with the file’s contents.
 
-## HomeKit (bonus) — apps as favourite inputs
+## HomeKit — control the Freebox from Apple Home
 
 Add the `media_player` entity to Home Assistant’s **HomeKit Bridge**
-(`homekit:` integration): it appears in the Apple Home app as a Television
-accessory, with the iOS Remote widget for navigation. Because the media player
-exposes **apps as sources**, HomeKit shows them as **selectable inputs**
-(Free TV, Netflix, YouTube, Molotov, Prime Video, Disney+…) — the same
-“favourite inputs” experience as an Android TV. No HomeBridge needed.
+(`homekit:` integration) and set its accessory mode to **Television**. It then
+appears in the Apple Home app exactly like a real TV accessory.
+
+**Works natively, out of the box** (no extra config):
+
+| In Apple Home / Control Center | Maps to |
+|--------------------------------|---------|
+| Power on/off + Siri (“turn off the Television”) | `turn_on` / `turn_off` |
+| **Inputs** (Free TV, Netflix, YouTube, Prime Video, Disney+, Canal+…) | `select_source` — apps are exposed as sources |
+| Volume + / − and mute | `vol_inc` / `vol_dec` / `mute` |
+| Play / Pause | `media_play` / `media_pause` |
+
+### Full remote navigation (arrows, OK, Back, Info)
+
+The on-screen Apple remote widget (the D-pad with OK, Back and Info) does **not**
+drive the media player directly — Home Assistant instead fires a
+`homekit_tv_remote_key_pressed` event. A one-click **blueprint** relays those
+keys to the Freebox remote so the whole pad works:
+
+1. **Settings → Automations & Scenes → Blueprints → Import Blueprint**, paste:
+   ```
+   https://github.com/chglsr/Ultra-HA/blob/main/blueprints/automation/freebox_delta_player/homekit_remote_navigation.yaml
+   ```
+   (or copy
+   [`blueprints/automation/freebox_delta_player/homekit_remote_navigation.yaml`](blueprints/automation/freebox_delta_player/homekit_remote_navigation.yaml)
+   into your `config/blueprints/automation/` folder).
+2. Create an automation from it and pick your Freebox **media player** and
+   **remote** entities.
+
+That’s it — arrows, OK, Back (→ `home`/`back`), Info and the transport keys now
+control the player from the iPhone/iPad remote. No HomeBridge needed.
 
 ## Reconfigure / recover
 
