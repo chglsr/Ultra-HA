@@ -1,7 +1,11 @@
 /*
- * Freebox Player Delta — remote card
+ * Freebox Player Delta - remote card
  * Bundled with the freebox_delta_player integration and auto-registered,
  * so no HACS front-end card is required.
+ *
+ * This file is intentionally ASCII-only: all accented / special characters
+ * are written as \uXXXX escapes so the card renders correctly even if the
+ * script is served without an explicit UTF-8 charset.
  *
  * Minimal config:
  *   type: custom:freebox-remote-card
@@ -30,9 +34,27 @@ const ICON = {
 };
 const svg = (d) => `<svg viewBox="0 0 24 24"><path fill="currentColor" d="${d}"/></svg>`;
 
+// Non-ASCII labels as escapes.
+const T = {
+  needRemote: 'D\u00e9finis "remote: remote.xxx" dans la carte.',
+  dash: "\u2014",            // em dash
+  minus: "\u2212",           // minus sign
+  chaine: "CHA\u00ceNE",     // CHAINE with circumflex I
+  ret: "\u21a9",             // return arrow
+  del: "\u232b",             // erase-left
+  standby: "En veille",
+  on: "Allum\u00e9",
+  channel: "cha\u00eene",    // chaine
+  play: "\u25b6 lecture",
+  pause: "\u23f8 pause",
+  sep: "\u00b7",             // middle dot
+  cardName: "Freebox Player Delta \u2014 T\u00e9l\u00e9commande",
+  cardDesc: "T\u00e9l\u00e9commande (pav\u00e9 glissable + apps) pour le Freebox Player Delta.",
+};
+
 class FreeboxRemoteCard extends HTMLElement {
   setConfig(config) {
-    if (!config.remote) throw new Error('Définis "remote: remote.xxx" dans la carte.');
+    if (!config.remote) throw new Error(T.needRemote);
     this._config = config;
     this._built = false;
   }
@@ -119,7 +141,7 @@ class FreeboxRemoteCard extends HTMLElement {
       </style>
       <div class="card">
         <div class="title" id="title">Freebox Player Delta</div>
-        <div class="now" id="now"><span class="dot"></span><b>—</b></div>
+        <div class="now" id="now"><span class="dot"></span><b>${T.dash}</b></div>
         <div class="apps" id="apps"></div>
         <div class="icorow">
           <button class="ic" id="power">${svg(ICON.power)}</button>
@@ -134,8 +156,8 @@ class FreeboxRemoteCard extends HTMLElement {
           <div class="ok">OK</div>
         </div>
         <div class="pills">
-          <div class="pill"><button class="k" id="voldn">−</button><b>VOLUME</b><button class="k" id="volup">+</button></div>
-          <div class="pill"><button class="k" id="chdn">−</button><b>CHAÎNE</b><button class="k" id="chup">+</button></div>
+          <div class="pill"><button class="k" id="voldn">${T.minus}</button><b>VOLUME</b><button class="k" id="volup">+</button></div>
+          <div class="pill"><button class="k" id="chdn">${T.minus}</button><b>${T.chaine}</b><button class="k" id="chup">+</button></div>
         </div>
         <div class="num" id="num"></div>
         <div class="colors" id="colors"></div>
@@ -159,7 +181,7 @@ class FreeboxRemoteCard extends HTMLElement {
 
     const num = root.getElementById("num");
     [["1","1"],["2","2"],["3","3"],["4","4"],["5","5"],["6","6"],["7","7"],["8","8"],["9","9"],
-     ["↩","back"],["0","0"],["⌫","swap"]].forEach(([label, key]) =>
+     [T.ret,"back"],["0","0"],[T.del,"swap"]].forEach(([label, key]) =>
       num.appendChild(this._btn("button", "", label, () => this._press(key))));
 
     const colors = [["#e23b3b","red"],["#36b55c","green"],["#e8c53a","yellow"],["#3a74e8","blue"]];
@@ -186,10 +208,8 @@ class FreeboxRemoteCard extends HTMLElement {
       const moved = Math.hypot(dx, dy);
       let key;
       if (moved > TAP) {
-        // swipe anywhere -> direction of the movement
         key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
       } else {
-        // tap -> OK in the centre, arrow if tapped near an edge
         const r = pad.getBoundingClientRect();
         const px = e.clientX - (r.left + r.width / 2);
         const py = e.clientY - (r.top + r.height / 2);
@@ -218,18 +238,18 @@ class FreeboxRemoteCard extends HTMLElement {
 
     const now = this._root.getElementById("now");
     const dot = `<span class="dot" style="background:${on ? "#2ec27e" : "#6b7075"};box-shadow:${on ? "0 0 8px #2ec27e" : "none"}"></span>`;
-    let body = "<b>En veille</b>";
+    let body = `<b>${T.standby}</b>`;
     if (on && mp) {
       const a = mp.attributes;
-      const name = a.media_title || a.source || "Allumé";
+      const name = a.media_title || a.source || T.on;
       const parts = [];
       const chn = a.media_channel || a.channel_number;
-      if (chn) parts.push(`chaîne ${chn}`);
-      if (mp.state === "playing") parts.push("▶ lecture");
-      else if (mp.state === "paused") parts.push("⏸ pause");
-      body = `<b>${name}</b>` + (parts.length ? `<span class="sub"> · ${parts.join(" · ")}</span>` : "");
+      if (chn) parts.push(`${T.channel} ${chn}`);
+      if (mp.state === "playing") parts.push(T.play);
+      else if (mp.state === "paused") parts.push(T.pause);
+      body = `<b>${name}</b>` + (parts.length ? `<span class="sub"> ${T.sep} ${parts.join(` ${T.sep} `)}</span>` : "");
     } else if (on) {
-      body = "<b>Allumé</b>";
+      body = `<b>${T.on}</b>`;
     }
     now.innerHTML = dot + body;
 
@@ -245,8 +265,8 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "freebox-remote-card")) {
   window.customCards.push({
     type: "freebox-remote-card",
-    name: "Freebox Player Delta — Télécommande",
-    description: "Télécommande (pavé glissable + apps) pour le Freebox Player Delta.",
+    name: T.cardName,
+    description: T.cardDesc,
     preview: false,
   });
 }
