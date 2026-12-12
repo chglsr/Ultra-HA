@@ -5,13 +5,17 @@ Home Assistant shows a device/integration logo from its central
 custom integration's own files. So shipping an image here does not, by itself,
 make the logo appear in Home Assistant — it has to be submitted to that repo.
 
-## When you have the logo
+## Assets (ready)
 
-1. Drop the files here as a reference:
-   - `icon.png` — square, 256×256 (and optionally `icon@2x.png` 512×512).
-   - `logo.png` — the wide "Free" logo (and optionally `logo@2x.png`).
-   Use PNG with transparency, trimmed, as the brands repo requires.
+Generated from the white Freebox Player Delta (Devialet) photo, detoured on a
+transparent background and squared:
+- `icon.png` — 256×256
+- `icon@2x.png` — 512×512
+- `logo.png` — 512×512 (square; swap for the wide "free" wordmark if preferred)
 
+## Submitting them
+
+1. Keep the files here as the source of truth.
 2. Submit them to `home-assistant/brands` under:
    ```
    custom_integrations/freebox_delta_player/icon.png
