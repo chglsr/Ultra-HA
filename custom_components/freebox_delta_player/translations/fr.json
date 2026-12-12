@@ -44,5 +44,14 @@
         }
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "current_channel": { "name": "Chaîne en cours" },
+      "current_app": { "name": "Application en cours" }
+    },
+    "binary_sensor": {
+      "tv_on": { "name": "TV allumée" }
+    }
   }
 }
