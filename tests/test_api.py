@@ -14,10 +14,13 @@ from custom_components.freebox_delta_player.api import (  # noqa: E402
     FreeboxApiError,
     FreeboxAuthError,
     FreeboxDeltaClient,
+    build_channel_number_map,
     compute_password,
+    find_player_network,
     major_api_version,
     normalize_player_api_version,
     parse_player_status,
+    parse_volume,
 )
 
 APP_KWARGS = {"app_id": "test.app", "app_name": "Test", "app_version": "1.0"}
@@ -255,6 +258,82 @@ async def test_open_session_without_token_raises() -> None:
     client = FreeboxDeltaClient(session, "mafreebox.freebox.fr", **APP_KWARGS)
     with pytest.raises(FreeboxAuthError):
         await client.open_session()
+
+
+def test_parse_volume() -> None:
+    v = parse_volume({"success": True, "result": {"volume": 30, "mute": False}})
+    assert v.volume == 30
+    assert v.muted is False
+    assert abs(v.volume_level - 0.30) < 1e-9
+    empty = parse_volume({})
+    assert empty.volume is None and empty.volume_level is None
+
+
+def test_build_channel_number_map_both_shapes() -> None:
+    as_list = {"result": [{"name": "TF1", "number": 1}, {"name": "M6", "number": 6}]}
+    assert build_channel_number_map(as_list) == {"tf1": 1, "m6": 6}
+    as_dict = {
+        "result": {
+            "uuid-1": {"channelName": "France 2", "channelNumber": 2},
+            "uuid-x": {"name": "No number"},
+        }
+    }
+    assert build_channel_number_map(as_dict) == {"france 2": 2}
+    assert build_channel_number_map({}) == {}
+
+
+def test_find_player_network() -> None:
+    payload = {
+        "result": [
+            {
+                "primary_name": "Freebox Player Delta",
+                "l2ident": {"type": "mac_address", "id": "AA:BB:CC:DD:EE:FF"},
+                "l3connectivities": [
+                    {"af": "ipv6", "addr": "fe80::1", "active": True},
+                    {"af": "ipv4", "addr": "192.168.1.20", "active": True},
+                ],
+            },
+            {"primary_name": "Other", "l2ident": {}},
+        ]
+    }
+    assert find_player_network(payload, "freebox player delta") == (
+        "192.168.1.20",
+        "AA:BB:CC:DD:EE:FF",
+    )
+    assert find_player_network(payload, "nope") == (None, None)
+    assert find_player_network({}, "x") == (None, None)
+
+
+@pytest.mark.asyncio
+async def test_open_and_volume_helpers_build_right_urls() -> None:
+    session = _FakeSession(
+        [
+            _FakeResponse({"api_version": "8.0"}),
+            _FakeResponse({"success": True, "result": {"challenge": "c"}}),
+            _FakeResponse(
+                {"success": True, "result": {"session_token": "S", "permissions": {}}}
+            ),
+            _FakeResponse({"success": True, "result": {}}),  # open channel
+            _FakeResponse({"success": True, "result": {}}),  # open app
+            _FakeResponse({"success": True, "result": {}}),  # set volume
+        ]
+    )
+    client = FreeboxDeltaClient(
+        session, "mafreebox.freebox.fr", app_token="T", **APP_KWARGS
+    )
+    await client.open_channel(1, "v7", 6)
+    await client.open_app(1, "v7", "com.netflix.ninja")
+    await client.set_volume(1, "v7", 42)
+    calls = session.requests
+    # channel open: POST control/open with tv://?channel=6
+    assert calls[3][0] == "POST"
+    assert calls[3][1].endswith("/api/v8/player/1/api/v7/control/open")
+    assert calls[3][2] == {"url": "tv://?channel=6"}
+    assert calls[4][2] == {"url": "app:com.netflix.ninja"}
+    # set volume: PUT control/volume clamped into 0..100
+    assert calls[5][0] == "PUT"
+    assert calls[5][1].endswith("/control/volume")
+    assert calls[5][2] == {"volume": 42}
 
 
 @pytest.mark.asyncio

@@ -159,6 +159,96 @@ def parse_player_status(payload: dict[str, Any]) -> PlayerState:
     return state
 
 
+@dataclass(slots=True)
+class VolumeState:
+    """Parsed volume info from the player ``control/volume`` endpoint."""
+
+    volume: int | None = None
+    muted: bool | None = None
+
+    @property
+    def volume_level(self) -> float | None:
+        """Volume as a 0..1 float for Home Assistant, or None if unknown."""
+        if self.volume is None:
+            return None
+        return max(0.0, min(1.0, self.volume / 100.0))
+
+
+def parse_volume(payload: dict[str, Any]) -> VolumeState:
+    """Build a :class:`VolumeState` from a raw ``control/volume`` payload."""
+    result = payload.get("result") if isinstance(payload, dict) else None
+    if not isinstance(result, dict):
+        return VolumeState()
+    volume = result.get("volume")
+    mute = result.get("mute")
+    return VolumeState(
+        volume=volume if isinstance(volume, int) else None,
+        muted=bool(mute) if mute is not None else None,
+    )
+
+
+def build_channel_number_map(payload: dict[str, Any]) -> dict[str, int]:
+    """Return a lowercase ``channel name -> number`` map from a channels payload.
+
+    Tolerant of the two shapes seen in the wild: a list of channel objects, or a
+    dict keyed by uuid. Entries without a usable number are skipped.
+    """
+    result = payload.get("result") if isinstance(payload, dict) else None
+    entries: list[Any]
+    if isinstance(result, dict):
+        entries = list(result.values())
+    elif isinstance(result, list):
+        entries = result
+    else:
+        return {}
+
+    mapping: dict[str, int] = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        name = entry.get("name") or entry.get("channelName")
+        number = entry.get("number")
+        if number is None:
+            number = entry.get("channelNumber")
+        if isinstance(name, str) and isinstance(number, int):
+            mapping[name.strip().lower()] = number
+    return mapping
+
+
+def find_player_network(payload: dict[str, Any], device_name: str) -> tuple[str | None, str | None]:
+    """Find a player's ``(ip, mac)`` in a LAN browser payload, by name.
+
+    Matches the host whose primary name equals ``device_name`` (case-insensitive),
+    then returns its first reachable IPv4 and its MAC (``l2ident``). Returns
+    ``(None, None)`` when not found.
+    """
+    result = payload.get("result") if isinstance(payload, dict) else None
+    if not isinstance(result, list):
+        return (None, None)
+    wanted = device_name.strip().lower()
+    for host in result:
+        if not isinstance(host, dict):
+            continue
+        name = (host.get("primary_name") or "").strip().lower()
+        if name != wanted:
+            continue
+        mac = None
+        l2 = host.get("l2ident")
+        if isinstance(l2, dict) and l2.get("type") == "mac_address":
+            mac = l2.get("id")
+        ip = None
+        for conn in host.get("l3connectivities", []) or []:
+            if (
+                isinstance(conn, dict)
+                and conn.get("af") == "ipv4"
+                and conn.get("active", True)
+            ):
+                ip = conn.get("addr")
+                break
+        return (ip, mac)
+    return (None, None)
+
+
 def _check_success(payload: dict[str, Any]) -> dict[str, Any]:
     """Return ``payload`` if ``success`` is true, else raise."""
     if not isinstance(payload, dict) or not payload.get("success", False):
@@ -374,6 +464,116 @@ class FreeboxDeltaClient:
             await self._ensure_session()
             data = await self._request("GET", url)
             return parse_player_status(_check_success(data))
+
+    async def _player_call(
+        self,
+        method: str,
+        player_id: int,
+        player_api_version: str,
+        subpath: str,
+        *,
+        json: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Call a player sub-endpoint, re-opening the session once on auth loss."""
+        await self._ensure_session()
+        pav = normalize_player_api_version(player_api_version)
+        url = self._api_url(f"player/{player_id}/api/{pav}/{subpath.lstrip('/')}")
+        try:
+            return _check_success(await self._request(method, url, json=json))
+        except FreeboxAuthError:
+            self._session_token = None
+            await self._ensure_session()
+            return _check_success(await self._request(method, url, json=json))
+
+    # -- Player control (authenticated Server API) -------------------------
+
+    async def open_url(
+        self, player_id: int, player_api_version: str, url: str
+    ) -> None:
+        """Open a URL on the player: ``tv://…``, ``app:<package>`` or ``https://…``."""
+        await self._player_call(
+            "POST", player_id, player_api_version, "control/open", json={"url": url}
+        )
+
+    async def open_app(
+        self, player_id: int, player_api_version: str, package: str
+    ) -> None:
+        """Launch an app by package name (e.g. ``com.netflix.ninja``)."""
+        await self.open_url(player_id, player_api_version, f"app:{package}")
+
+    async def open_channel(
+        self, player_id: int, player_api_version: str, number: int
+    ) -> None:
+        """Zap to a channel by its number."""
+        await self.open_url(player_id, player_api_version, f"tv://?channel={int(number)}")
+
+    async def get_volume(
+        self, player_id: int, player_api_version: str
+    ) -> VolumeState:
+        """Read the current volume and mute state (best-effort)."""
+        data = await self._player_call(
+            "GET", player_id, player_api_version, "control/volume"
+        )
+        return parse_volume(data)
+
+    async def set_volume(
+        self, player_id: int, player_api_version: str, volume: int
+    ) -> None:
+        """Set the absolute volume (0..100). May be unavailable on some models."""
+        volume = max(0, min(100, int(volume)))
+        await self._player_call(
+            "PUT",
+            player_id,
+            player_api_version,
+            "control/volume",
+            json={"volume": volume},
+        )
+
+    async def set_mute(
+        self, player_id: int, player_api_version: str, mute: bool
+    ) -> None:
+        """Set the mute state."""
+        await self._player_call(
+            "PUT",
+            player_id,
+            player_api_version,
+            "control/volume",
+            json={"mute": bool(mute)},
+        )
+
+    # -- Catalogs & discovery ---------------------------------------------
+
+    async def get_channel_number_map(self) -> dict[str, int]:
+        """Return a ``channel name (lowercase) -> number`` map (best-effort)."""
+        await self._ensure_session()
+        try:
+            data = _check_success(
+                await self._request("GET", self._api_url("tv/channels/"))
+            )
+        except FreeboxError:
+            return {}
+        return build_channel_number_map(data)
+
+    def channel_logo_url(self, channel_uuid: str) -> str:
+        """Best-effort URL of a channel logo, for media artwork."""
+        major = self._api_major if self._api_major is not None else 8
+        return (
+            f"{self._base()}/api/v{major}/tv/img/channels/logo68x68/"
+            f"{channel_uuid}.png"
+        )
+
+    async def discover_player_network(
+        self, device_name: str
+    ) -> tuple[str | None, str | None]:
+        """Find the player's ``(ip, mac)`` on the LAN by its device name."""
+        await self._ensure_session()
+        try:
+            data = _check_success(
+                await self._request("GET", self._api_url("lan/browser/pub/"))
+            )
+        except FreeboxError:
+            return (None, None)
+        return find_player_network(data, device_name)
 
     # -- Network remote control (/pub/remote_control) ----------------------
 

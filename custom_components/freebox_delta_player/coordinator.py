@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -16,6 +17,7 @@ from .api import (
     FreeboxDeltaClient,
     FreeboxError,
     PlayerState,
+    VolumeState,
 )
 from .const import (
     APP_ID,
@@ -25,6 +27,9 @@ from .const import (
     CONF_HOST,
     CONF_PLAYER_API_VERSION,
     CONF_PLAYER_ID,
+    CONF_PLAYER_MODEL,
+    CONF_PLAYER_NAME,
+    CONF_REMOTE_HOST,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -35,8 +40,16 @@ _LOGGER = logging.getLogger(__name__)
 type FreeboxConfigEntry = ConfigEntry["FreeboxDeltaCoordinator"]
 
 
-class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerState]):
-    """Poll the player status and expose it to the entities."""
+@dataclass(slots=True)
+class PlayerData:
+    """Everything the entities read each cycle."""
+
+    state: PlayerState
+    volume: VolumeState
+
+
+class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerData]):
+    """Poll the player status/volume and expose it to the entities."""
 
     def __init__(self, hass: HomeAssistant, entry: FreeboxConfigEntry) -> None:
         self.entry = entry
@@ -54,6 +67,8 @@ class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerState]):
         self.host: str = data[CONF_HOST]
         self.player_id: int = int(data[CONF_PLAYER_ID])
         self.player_api_version: str = str(data[CONF_PLAYER_API_VERSION])
+        self.player_name: str = data.get(CONF_PLAYER_NAME, entry.title)
+        self.model: str | None = data.get(CONF_PLAYER_MODEL)
         self.client = FreeboxDeltaClient(
             async_get_clientsession(hass),
             self.host,
@@ -62,16 +77,49 @@ class FreeboxDeltaCoordinator(DataUpdateCoordinator[PlayerState]):
             app_name=APP_NAME,
             app_version=APP_VERSION,
         )
+        # Discovered/configured network info for the device page and the remote.
+        self.player_ip: str | None = (
+            options.get(CONF_REMOTE_HOST) or data.get(CONF_REMOTE_HOST) or None
+        )
+        self.player_mac: str | None = None
+        self.channel_number_map: dict[str, int] = {}
+        self._enriched = False
 
-    async def _async_update_data(self) -> PlayerState:
+    async def _async_enrich(self) -> None:
+        """One-off: discover the player IP/MAC and cache the channel map."""
+        if self._enriched:
+            return
+        self._enriched = True
         try:
-            return await self.client.get_player_status(
+            ip, mac = await self.client.discover_player_network(self.player_name)
+            if ip and not self.player_ip:
+                self.player_ip = ip
+            if mac:
+                self.player_mac = mac
+        except FreeboxError as err:  # best-effort, never fatal
+            _LOGGER.debug("Player network discovery failed: %s", err)
+        try:
+            self.channel_number_map = await self.client.get_channel_number_map()
+        except FreeboxError as err:
+            _LOGGER.debug("Channel map fetch failed: %s", err)
+
+    async def _async_update_data(self) -> PlayerData:
+        try:
+            state = await self.client.get_player_status(
                 self.player_id, self.player_api_version
             )
+            try:
+                volume = await self.client.get_volume(
+                    self.player_id, self.player_api_version
+                )
+            except FreeboxError:
+                volume = VolumeState()  # volume endpoint not always available
         except FreeboxAuthError as err:
-            # Token/permission problem: surface as a reauth-worthy failure.
             raise UpdateFailed(f"Authentication failed: {err}") from err
         except FreeboxConnectionError as err:
             raise UpdateFailed(f"Cannot reach the Freebox: {err}") from err
         except FreeboxError as err:
             raise UpdateFailed(str(err)) from err
+
+        await self._async_enrich()
+        return PlayerData(state=state, volume=volume)

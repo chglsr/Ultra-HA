@@ -39,7 +39,7 @@ class FreeboxDeltaRemote(FreeboxDeltaEntity, RemoteEntity):
     @property
     def is_on(self) -> bool:
         data = self.coordinator.data
-        return bool(data and data.power_on)
+        return bool(data and data.state.power_on)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         if not self.is_on:

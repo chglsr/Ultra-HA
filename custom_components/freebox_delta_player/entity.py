@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
@@ -22,19 +22,26 @@ class FreeboxDeltaEntity(CoordinatorEntity[FreeboxDeltaCoordinator]):
     def __init__(self, coordinator: FreeboxDeltaCoordinator) -> None:
         super().__init__(coordinator)
         entry = coordinator.entry
+        connections = set()
+        if coordinator.player_mac:
+            connections.add((CONNECTION_NETWORK_MAC, coordinator.player_mac))
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
+            connections=connections,
             manufacturer="Free",
             name=entry.title,
-            model="Freebox Player Delta (Devialet)",
+            model=coordinator.model or "Freebox Player Delta (Devialet)",
+            sw_version=coordinator.player_api_version,
         )
 
     @property
     def _remote_host(self) -> str:
         entry = self.coordinator.entry
-        return entry.options.get(
+        configured = entry.options.get(
             CONF_REMOTE_HOST, entry.data.get(CONF_REMOTE_HOST, "")
         )
+        # Fall back to the auto-discovered player IP when none was entered.
+        return configured or (self.coordinator.player_ip or "")
 
     @property
     def _remote_code(self) -> str:

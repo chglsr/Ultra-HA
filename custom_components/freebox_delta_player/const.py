@@ -19,6 +19,8 @@ CONF_HOST: Final = "host"
 CONF_APP_TOKEN: Final = "app_token"
 CONF_PLAYER_ID: Final = "player_id"
 CONF_PLAYER_API_VERSION: Final = "player_api_version"
+CONF_PLAYER_NAME: Final = "player_name"
+CONF_PLAYER_MODEL: Final = "player_model"
 CONF_REMOTE_HOST: Final = "remote_host"
 CONF_REMOTE_CODE: Final = "remote_code"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
@@ -34,6 +36,45 @@ POWER_STATE_STANDBY: Final = "standby"
 # Foreground app packages we recognise.
 PACKAGE_TV: Final = "fr.freebox.tv"
 PACKAGE_HOME: Final = "fr.freebox.home"
+
+# Apps exposed as media_player sources (shown as "inputs" in HomeKit).
+# name -> package, opened via the player control/open endpoint ("app:<package>").
+APP_CATALOG: Final[dict[str, str]] = {
+    "Free TV": "fr.freebox.tv",
+    "Accueil": "fr.freebox.home",
+    "Netflix": "com.netflix.ninja",
+    "YouTube": "com.google.android.youtube.tv",
+    "Prime Video": "com.amazon.amazonvideo.livingroom",
+    "Disney+": "com.disney.disneyplus",
+    "Molotov": "tv.molotov.app",
+    "Canal+": "com.canalplus.canalplus",
+    "myCANAL": "com.canalplus.mycanal",
+    "OQEE": "net.oqee.androidtv",
+    "Spotify": "com.spotify.tv.android",
+    "Twitch": "tv.twitch.android.app",
+}
+
+# Human-readable name for a package (reverse of APP_CATALOG), for display.
+PACKAGE_NAMES: Final[dict[str, str]] = {v: k for k, v in APP_CATALOG.items()}
+
+# Dedicated buttons created on the device: (key, friendly name, icon).
+BUTTON_KEYS: Final[tuple[tuple[str, str, str], ...]] = (
+    ("home", "Accueil", "mdi:home"),
+    ("ok", "OK", "mdi:checkbox-blank-circle-outline"),
+    ("back", "Retour", "mdi:keyboard-backspace"),
+    ("up", "Haut", "mdi:chevron-up"),
+    ("down", "Bas", "mdi:chevron-down"),
+    ("left", "Gauche", "mdi:chevron-left"),
+    ("right", "Droite", "mdi:chevron-right"),
+    ("epg", "Guide", "mdi:television-guide"),
+    ("list", "Liste", "mdi:format-list-bulleted"),
+    ("rec", "Enregistrer", "mdi:record-rec"),
+    ("info", "Info", "mdi:information-outline"),
+    ("red", "Rouge", "mdi:circle"),
+    ("green", "Vert", "mdi:circle"),
+    ("yellow", "Jaune", "mdi:circle"),
+    ("blue", "Bleu", "mdi:circle"),
+)
 
 # Network remote-control keys accepted by /pub/remote_control.
 # Reference: Freebox Player network remote control HTTP API.
