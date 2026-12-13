@@ -107,7 +107,13 @@ type: custom:freebox-remote-card
 remote: remote.freebox_player_delta_remote
 media_player: media_player.freebox_player_delta
 # name: Salon          # optional, overrides the header title
+# scale: 0.8           # optional, 0-1 — force a size; omit to auto-fit the screen
 ```
+
+The card **auto-scales to fit the phone screen** (height of the viewport),
+so it stays fully visible without scrolling on mobile. Set `scale:` (e.g.
+`0.8`) to pick an exact size yourself. The **free** button acts as the Freebox
+**Home / Accueil** key.
 
 After updating the integration, do a **hard refresh** of the browser
 (Ctrl/Cmd+Shift+R) so the new card script loads. In YAML-mode Lovelace, also add
